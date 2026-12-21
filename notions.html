@@ -725,10 +725,10 @@
         depthWrite: false
       });
       const fwMesh = new THREE.Mesh(frontWedgeGeo, fwMat);
-      g.add(fwMesh);
-      ledMeshes.push(fwMesh);
-
-      // 4) Upper Storage Double Doors (450mm: 600+600)
+      // 4) Upper Storage Double Doors (450mm: 600+600) + Center Vertical Divider
+      const upperInnerH = TOTAL_H - y1950 - PANEL_T * 1.5;
+      const upperCenterY = y1950 + PANEL_T / 2 + upperInnerH / 2;
+      g.add(createPanel(PANEL_T, upperInnerH, DEPTH - BACK_T - PANEL_T - 0.004, 0, upperCenterY, (BACK_T - PANEL_T) / 2));
       addDoubleDoors(g, innerW, y1950 + PANEL_T / 2, 450 * MM - PANEL_T - 0.006, DEPTH / 2);
 
       return g;
@@ -880,6 +880,35 @@
       spout.position.set(0.12, y900 + PANEL_T / 2 + 0.26, 0.18);
       purifier.add(body, tray, spout);
       purifier.visible = showProps;
+      g.add(purifier);
+      propGroups.push(purifier);
+
+      // Two Rectangular Trash Bins inside lower 900mm cabinet (좌: 재활용, 우: 일반쓰레기)
+      const binGroup = new THREE.Group();
+      const binW = (innerW - 0.09) / 2;
+      const binH = 0.48;
+      const binD = 0.30;
+      const binY = PANEL_T + binH / 2 + 0.002;
+      const binZ = 0.02;
+
+      [
+        { x: -innerW / 2 + 0.03 + binW / 2, color: 0x4b6b5c, rimColor: 0x354d42 }, // 재활용
+        { x:  innerW / 2 - 0.03 - binW / 2, color: 0x525252, rimColor: 0x383838 }  // 일반쓰레기
+      ].forEach(b => {
+        const binMat = new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.55, metalness: 0.05 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: b.rimColor, roughness: 0.45, metalness: 0.1 });
+        const binBody = new THREE.Mesh(new THREE.BoxGeometry(binW, binH, binD), binMat);
+        binBody.position.set(b.x, binY, binZ);
+        binBody.castShadow = true;
+        binBody.receiveShadow = true;
+        const binRim = new THREE.Mesh(new THREE.BoxGeometry(binW + 0.012, 0.028, binD + 0.012), rimMat);
+        binRim.position.set(b.x, PANEL_T + binH + 0.014, binZ);
+        binGroup.add(binBody, binRim);
+      });
+      binGroup.visible = showProps;
+      g.add(binGroup);
+      propGroups.push(binGroup);
+
       // 3) Upper 900mm (1500~2400): Two internal shelves splitting into 3 tiers (300mm each) + Double doors
       const upperH = TOTAL_H - y1500;
       const shelf1Y = y1500 + upperH / 3;
