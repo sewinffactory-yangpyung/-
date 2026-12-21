@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -604,78 +605,10 @@
           terraceL.receiveShadow = true;
           arch.add(terraceL);
 
-          // 상단 벽면 (z = 0) & 하단 벽면 (z = ROOM_D)
-          const wallT = 0.12;
-          addBox(arch, ROOM_W + wallT * 2, ROOM_H, wallT, MAT.wall, ROOM_W / 2, ROOM_H / 2, -wallT / 2);
-          addBox(arch, ROOM_W + wallT * 2, ROOM_H, wallT, MAT.wall, ROOM_W / 2, ROOM_H / 2, ROOM_D + wallT / 2);
-
           scene.add(arch);
         }
 
-        // 좌측(x = 0) & 우측(x = ROOM_W) 동일 구조 전면 통창 커튼월
-        function buildCurtainWall(xPos, hasMainDoor) {
-          const cw = new THREE.Group();
-          const frameD = 0.06;
-          const transomY = 2.04; // 통창 상부 트랜섬 바 높이
-
-          // 상·하 메인 프레임 및 트랜섬 가로바
-          addBox(cw, frameD, 0.05, ROOM_D, MAT.darkMetal, xPos, 0.025, ROOM_D / 2);
-          addBox(cw, frameD, 0.06, ROOM_D, MAT.darkMetal, xPos, ROOM_H - 0.03, ROOM_D / 2);
-          addBox(cw, frameD, 0.045, ROOM_D, MAT.darkMetal, xPos, transomY, ROOM_D / 2);
-
-          // 세로 멀리언 (양쪽 동일한 4분할 구조: z = 0, 1.20, 2.40, 3.60, 3.90(도어경계), 4.80)
-          const zMullions = [0.025, 1.20, 2.40, 3.88, ROOM_D - 0.025];
-          zMullions.forEach((zm) => {
-            addBox(cw, frameD, ROOM_H, 0.05, MAT.darkMetal, xPos, ROOM_H / 2, zm);
-          });
-
-          // 하부 보조 가로바 (좌측 통창 및 우측 비도어 구간 동일)
-          addBox(cw, frameD * 0.8, 0.035, 3.85, MAT.darkMetal, xPos, 0.72, 1.94);
-
-          // 투명 유리 패널 (클릭 투과 처리)
-          function addGlassPane(wZ, hY, yCenter, zCenter) {
-            const pane = new THREE.Mesh(new THREE.BoxGeometry(0.014, hY, wZ), MAT.glass);
-            pane.position.set(xPos, yCenter, zCenter);
-            pane.raycast = function () {};
-            cw.add(pane);
-          }
-
-          // 고정 유리 (z: 0.05..3.85 전체 높이 + 상부 트랜섬 위)
-          addGlassPane(3.82, ROOM_H - 0.12, ROOM_H / 2, 1.95);
-          addGlassPane(0.88, ROOM_H - transomY - 0.08, (ROOM_H + transomY) / 2, 4.34);
-
-          if (hasMainDoor) {
-            // 우측 주출입구 유리도어 (z: 3.90..4.78, 높이 2.02m, 실내측으로 열림)
-            const doorW = 0.88;
-            const doorH = transomY - 0.03;
-            const pivot = new THREE.Group();
-            pivot.position.set(xPos, 0, 4.76); // 경첩 위치 (하단 우측 모서리)
-
-            const leaf = new THREE.Group();
-            // 도어 사면 알루미늄 프레임
-            addBox(leaf, 0.045, doorH, 0.045, MAT.darkMetal, 0, doorH / 2, -0.0225);
-            addBox(leaf, 0.045, doorH, 0.045, MAT.darkMetal, 0, doorH / 2, -doorW + 0.0225);
-            addBox(leaf, 0.045, 0.05, doorW, MAT.darkMetal, 0, doorH - 0.025, -doorW / 2);
-            addBox(leaf, 0.045, 0.08, doorW, MAT.darkMetal, 0, 0.04, -doorW / 2);
-            // 도어 유리
-            const dGlass = new THREE.Mesh(new THREE.BoxGeometry(0.012, doorH - 0.14, doorW - 0.10), MAT.glass);
-            dGlass.position.set(0, doorH / 2 + 0.01, -doorW / 2);
-            dGlass.raycast = function () {};
-            leaf.add(dGlass);
-            // 세로 손잡이 바 (내/외부)
-            addBox(leaf, 0.02, 0.55, 0.02, MAT.chrome, -0.055, 1.05, -doorW + 0.11);
-            addBox(leaf, 0.02, 0.55, 0.02, MAT.chrome, 0.055, 1.05, -doorW + 0.11);
-
-            pivot.add(leaf);
-            cw.add(pivot);
-            doorState.mainPivot = pivot;
-          } else {
-            // 좌측 통창 하단 우측(z: 3.90..4.78) 고정 유리
-            addGlassPane(0.88, transomY - 0.06, transomY / 2, 4.34);
-          }
-
-          scene.add(cw);
-        }
+        // 좌·우 전면 통창(커튼월)은 사방 시야 확보를 위해 제거됨
 
         // =========================================================================
         // 7. 중앙 가벽 (x: 3.85..4.00) & 슬라이드문 2짝 (오른쪽 간살 / 왼쪽 막힌 원목)
@@ -895,10 +828,10 @@
         //    원단장+행거(왼쪽 아래 500×300×1,650), 창가 테이블(1,200×300×700)
         // =========================================================================
         function buildPantryAndDoor() {
-          // 1) 펜트리 수납장 (4,400 × 500 × 2,400 mm, x: 4.25..8.65, z: 0..0.50)
+          // 1) 펜트리 수납장 (중간 가벽 x=4.00 밀착 ~ 우측 원단장 x=8.35 연결)
           const g = new THREE.Group();
-          const xStart = 4.25;
-          const totalW = 4.10; // 우측 끝 원단장(x: 8.35..8.65) 정면 가림 방지
+          const xStart = 4.00;
+          const totalW = 4.35; // 4.00 ~ 8.35 (가벽 밀착 + 우측 원단장 정면 가림 방지)
           const d = 0.50;
           const h = 2.40;
           const zc = d / 2;
@@ -925,16 +858,17 @@
           const screen = addBox(g, 0.30, 0.19, 0.01, MAT.darkMetal, deskCx, 0.80, 0.16);
           screen.rotation.x = -0.22;
 
-          // 우측 3,600mm (1,200mm × 3): 3열 분할 오픈 수납장 (원단장 x=8.35 측판 제외)
-          const openStart = xStart + deskW; // 5.05
-          const colW = 0.40; // 1,200mm당 3열 = 9열 (각 400mm)
+          // 우측 오픈 수납장 (4.80 ~ 8.35, 총 3,550mm · 9열 균등 분할)
+          const openStart = xStart + deskW; // 4.80
+          const openW = totalW - deskW;     // 3.55
+          const colW = openW / 9;
           for (let i = 0; i <= 8; i++) {
             const sx = openStart + i * colW;
             addBox(g, 0.022, h, d, MAT.oak, sx, h / 2, zc);
           }
           // 가로 선반 (1,200mm, 1,950mm 공통 + 책상 옆 첫 칸 4단 소형 선반)
           [0.04, 1.20, 1.95].forEach((sy) => {
-            addBox(g, 3.30, 0.024, d - 0.02, MAT.oakLight, openStart + 1.65, sy, zc);
+            addBox(g, openW, 0.024, d - 0.02, MAT.oakLight, openStart + openW / 2, sy, zc);
           });
           [0.32, 0.62, 0.92].forEach((sy) => {
             addBox(g, colW - 0.02, 0.02, d - 0.02, MAT.oakLight, openStart + colW / 2, sy, zc);
@@ -1562,10 +1496,52 @@
             });
           });
 
-          // 작업실(클래스룸) 라인 조명 2열
-          [1.20, 3.60].forEach((lz) => {
-            addBox(ceilingGroup, 2.80, 0.03, 0.07, MAT.trackWhite, 1.95, trackY, lz, true);
-            addBox(ceilingGroup, 2.74, 0.01, 0.05, MAT.ledBarBright, 1.95, trackY - 0.018, lz, true);
+          // 작업실(클래스룸) 사각형 라인 조명 (2,800 × 2,400 mm)
+          const wsCx = 1.95;
+          const wsCz = 2.40;
+          const wsW = 2.80;
+          const wsD = 2.40;
+          const barW = 0.07;
+          const ledW = 0.05;
+
+          // 가로 변 2개 (상·하)
+          [wsCz - wsD / 2, wsCz + wsD / 2].forEach((lz) => {
+            addBox(ceilingGroup, wsW, 0.03, barW, MAT.trackWhite, wsCx, trackY, lz, true);
+            addBox(ceilingGroup, wsW - 0.02, 0.01, ledW, MAT.ledBarBright, wsCx, trackY - 0.018, lz, true);
+          });
+
+          // 세로 변 2개 (좌·우)
+          [wsCx - wsW / 2, wsCx + wsW / 2].forEach((lx) => {
+            addBox(ceilingGroup, barW, 0.03, wsD, MAT.trackWhite, lx, trackY, wsCz, true);
+            addBox(ceilingGroup, ledW, 0.01, wsD - 0.02, MAT.ledBarBright, lx, trackY - 0.018, wsCz, true);
+          });
+
+          // 작업실(클래스룸) 스포트라이트 헤드 - 상·하 레일 (각 3개, 작업대 방향)
+          [wsCz - wsD / 2, wsCz + wsD / 2].forEach((lz) => {
+            [1.05, 1.95, 2.85].forEach((lx) => {
+              const head = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.11, 12), MAT.trackWhite);
+              head.position.set(lx, trackY - 0.075, lz);
+              head.rotation.x = lz < 2.4 ? -0.25 : 0.25;
+              const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.025, 10), MAT.ledBarBright);
+              bulb.rotation.x = Math.PI / 2;
+              bulb.position.set(0, -0.056, 0);
+              head.add(bulb);
+              ceilingGroup.add(head);
+            });
+          });
+
+          // 작업실(클래스룸) 스포트라이트 헤드 - 좌·우 레일 (각 2개, 중앙 재단테이블 방향)
+          [wsCx - wsW / 2, wsCx + wsW / 2].forEach((lx) => {
+            [1.90, 2.90].forEach((lz) => {
+              const head = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.11, 12), MAT.trackWhite);
+              head.position.set(lx, trackY - 0.075, lz);
+              head.rotation.z = lx < 1.95 ? 0.25 : -0.25;
+              const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.025, 10), MAT.ledBarBright);
+              bulb.rotation.x = Math.PI / 2;
+              bulb.position.set(0, -0.056, 0);
+              head.add(bulb);
+              ceilingGroup.add(head);
+            });
           });
 
           // 천장 시스템 에어컨 2대 (작업실 1대 + 매장 1대)
@@ -1645,8 +1621,6 @@
 
         // 모든 3D 오브젝트 빌드 실행
         buildArchitecture();
-        buildCurtainWall(0.0, false);      // 좌측 통창
-        buildCurtainWall(ROOM_W, true);    // 우측 통창 + 주출입구
         buildPartitionAndSlideDoors();
         buildClassroomRow(true);           // 작업실 상단
         buildClassroomRow(false);          // 작업실 하단
@@ -2002,3 +1976,4 @@
   </script>
 </body>
 </html>
+```
