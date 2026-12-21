@@ -22,7 +22,7 @@
       height: 100%;
       overflow: hidden;
       font-family: 'Noto Sans KR', 'Inter', sans-serif;
-      background-color: #f4f2ee;
+      background-color: #d6cfc2;
       color: #1f2421;
     }
     #canvas-container {
@@ -143,18 +143,26 @@
       <button onclick="setCameraPreset('top')" data-preset="top" class="cam-btn btn-pill px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap text-neutral-700 hover:bg-neutral-900/5">
         상단
       </button>
+      <div class="w-px h-5 bg-neutral-900/10 mx-0.5 shrink-0"></div>
+      <button id="drag-mode-rotate" onclick="setDragMode('rotate')" class="drag-btn btn-pill px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-[#0f4c4c] text-white shadow-sm">
+        ↻ 회전
+      </button>
+      <button id="drag-mode-pan" onclick="setDragMode('pan')" class="drag-btn btn-pill px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap text-neutral-700 hover:bg-neutral-900/5">
+        ✋ 이동
+      </button>
     </div>
   </div>
 
-  <!-- Mobile Toggle Button -->
-  <button id="mobile-panel-toggle" onclick="togglePanel()" class="fixed top-4 right-4 z-30 md:hidden panel-glass rounded-xl p-2.5 text-neutral-800 shadow-sm">
-    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+  <!-- Mobile / Panel Toggle Button -->
+  <button id="mobile-panel-toggle" onclick="togglePanel()" title="도구 패널 열기/닫기" class="fixed top-4 right-4 z-30 panel-glass rounded-xl px-3 py-2 text-xs font-semibold text-neutral-800 shadow-sm flex items-center gap-1.5 hover:bg-white">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path>
     </svg>
+    <span class="hidden sm:inline">도구</span>
   </button>
 
   <!-- Right Control Sidebar -->
-  <aside id="control-panel" class="fixed top-4 right-4 bottom-20 md:bottom-4 z-20 w-[276px] panel-glass rounded-2xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-[120%] md:translate-x-0">
+  <aside id="control-panel" class="fixed top-16 right-4 bottom-20 md:bottom-4 z-20 w-[276px] panel-glass rounded-2xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-[120%] md:translate-x-0">
     <div class="px-4 py-3 border-b border-neutral-900/5 flex items-center justify-between">
       <span class="text-xs font-bold text-neutral-800 tracking-wide">도면 뷰 & 옵션</span>
       <button onclick="setCameraPreset('perspective')" class="text-[11px] font-medium text-[#0f4c4c] hover:underline">시점 초기화</button>
@@ -188,13 +196,22 @@
       <div class="pt-2 border-t border-neutral-900/5 space-y-2">
         <label class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">카운터장 옵션</label>
         <div class="grid grid-cols-2 gap-1 bg-neutral-900/5 p-1 rounded-xl">
-          <button id="counter-mode-open" onclick="setCounterBottomMode('open')" class="btn-pill py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-white text-neutral-900 shadow-sm">
+          <button id="counter-mode-door" onclick="setCounterBottomMode('door')" class="btn-pill py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-white text-neutral-900 shadow-sm">
+            하단 양개문
+          </button>
+          <button id="counter-mode-open" onclick="setCounterBottomMode('open')" class="btn-pill py-1.5 px-2 rounded-lg text-[11px] font-medium text-neutral-600 hover:text-neutral-900">
             하단 오픈선반
           </button>
-          <button id="counter-mode-door" onclick="setCounterBottomMode('door')" class="btn-pill py-1.5 px-2 rounded-lg text-[11px] font-medium text-neutral-600 hover:text-neutral-900">
-            하단 도어형
-          </button>
         </div>
+        <button id="btn-toggle-doors" onclick="toggleCounterDoors()" class="btn-pill w-full py-2 px-3 rounded-xl bg-[#0f4c4c] hover:bg-[#0c3f3f] text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="16" rx="1.5"></rect>
+            <line x1="12" y1="4" x2="12" y2="20"></line>
+            <circle cx="9.5" cy="12" r="0.8" fill="currentColor"></circle>
+            <circle cx="14.5" cy="12" r="0.8" fill="currentColor"></circle>
+          </svg>
+          <span id="btn-toggle-doors-text">카운터장 양개문 열기</span>
+        </button>
         <div class="flex items-center justify-between bg-white/70 rounded-xl px-3 py-2 border border-neutral-200/80">
           <span class="text-[11px] font-medium text-neutral-700">도면 높이 2,500mm 표기 적용</span>
           <button id="toggle-counter-2500" onclick="toggleCounter2500()" class="w-9 rounded-full bg-neutral-300 relative transition-colors p-0.5 flex items-center" style="height:20px;">
@@ -227,9 +244,17 @@
             <span class="w-4 h-4 rounded-full border border-black/15 shrink-0 bg-[#f6f5f2]"></span>
             <span class="text-[11px] font-medium text-neutral-700">화이트</span>
           </button>
-          <button onclick="setFinish('oak')" data-finish="oak" class="finish-btn btn-pill flex items-center gap-2 p-2 rounded-xl border border-[#0f4c4c] bg-teal-900/5 text-left">
+          <button onclick="setFinish('oak')" data-finish="oak" class="finish-btn btn-pill flex items-center gap-2 p-2 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-left">
             <span class="w-4 h-4 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #d7b892, #b08960);"></span>
-            <span class="text-[11px] font-semibold text-neutral-900">내추럴 오크</span>
+            <span class="text-[11px] font-medium text-neutral-700">내추럴 오크</span>
+          </button>
+          <button onclick="setFinish('white_oak')" data-finish="white_oak" class="finish-btn btn-pill flex items-center gap-2 p-2 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-left">
+            <span class="w-4 h-4 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #f6f5f2 50%, #cfa97e 50%);"></span>
+            <span class="text-[11px] font-medium text-neutral-700">화이트+오크</span>
+          </button>
+          <button onclick="setFinish('walnut')" data-finish="walnut" class="finish-btn btn-pill flex items-center gap-2 p-2 rounded-xl border border-[#0f4c4c] bg-teal-900/5 text-left">
+            <span class="w-4 h-4 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #6e4e37, #473020);"></span>
+            <span class="text-[11px] font-semibold text-neutral-900">딥 월넛</span>
           </button>
           <button onclick="setFinish('white_oak')" data-finish="white_oak" class="finish-btn btn-pill flex items-center gap-2 p-2 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-left">
             <span class="w-4 h-4 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #f6f5f2 50%, #cfa97e 50%);"></span>
@@ -301,16 +326,24 @@
 
     // Interactive State
     let selectedUnit = 'all';         // 'all' | 'counter' | 'typeA' | 'typeB'
-    let counterBottomMode = 'open';   // 'open' | 'door'
+    let counterBottomMode = 'door';   // 'door' (양개문) | 'open'
+    let counterDoorsOpen = false;     // Double hinged door open/close state
+    let currentDoorAngle = 0;         // Animated hinge angle (radians)
+    const MAX_DOOR_ANGLE = THREE.MathUtils.degToRad(105);
     let counterUse2500 = false;       // false = 2400mm scaled, true = exact 2500mm (900+400*4)
     let showFabrics = true;
     let showDims = true;
-    let currentFinish = 'oak';
+    let currentFinish = 'walnut';
 
     // Three.js Globals
     let scene, camera, renderer, controls;
     let rootCabinetGroup, dimLinesGroup;
     let fabricGroups = [];
+    let counterDoorPivots = { left: null, right: null };
+    let doorHitMeshes = [];
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
     let matBody, matEdge, matBack, matHandle;
     let dimLabelSpecs = [];
 
@@ -318,7 +351,7 @@
     let camTargetPos = null;
     let camTargetLookAt = null;
     let isAnimatingCam = false;
-
+    let dragMode = 'rotate'; // 'rotate' | 'pan'
     // =========================================================================
     // 2. TEXTURES & FINISH PRESETS
     // =========================================================================
@@ -411,8 +444,8 @@
       const container = document.getElementById('canvas-container');
 
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xf4f2ee);
-      scene.fog = new THREE.Fog(0xf4f2ee, 10, 26);
+      scene.background = new THREE.Color(0xd6cfc2);
+      scene.fog = new THREE.Fog(0xd6cfc2, 10, 26);
 
       camera = new THREE.PerspectiveCamera(35, container.clientWidth / container.clientHeight, 0.05, 60);
       camera.position.set(2.4, 2.0, 6.2);
@@ -430,13 +463,13 @@
       controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
-      controls.target.set(0, 1.2, 0);
+      controls.screenSpacePanning = true;
+      controls.target.set(0.45, 1.2, 0);
       controls.minDistance = 0.8;
       controls.maxDistance = 14;
       controls.maxPolarAngle = Math.PI / 2 - 0.015;
       controls.addEventListener('start', () => { isAnimatingCam = false; });
-
-      // Studio Lighting
+      setDragMode('rotate');
       const hemi = new THREE.HemisphereLight(0xffffff, 0xd9d3c7, 0.78);
       scene.add(hemi);
 
@@ -461,13 +494,13 @@
 
       // Subtle Architectural Grid Floor
       const floorGeo = new THREE.PlaneGeometry(30, 30);
-      const floorMat = new THREE.MeshStandardMaterial({ color: 0xefede8, roughness: 0.92, metalness: 0 });
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0xcfc7b8, roughness: 0.92, metalness: 0 });
       const floor = new THREE.Mesh(floorGeo, floorMat);
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       scene.add(floor);
 
-      const grid = new THREE.GridHelper(16, 32, 0xcac5bc, 0xdedad2);
+      const grid = new THREE.GridHelper(16, 32, 0xa89f91, 0xbdb5a7);
       grid.position.y = 0.001;
       scene.add(grid);
 
@@ -480,6 +513,27 @@
       initMaterials();
       rebuildScene();
       setCameraPreset('perspective');
+
+      // Click directly on double doors in 3D scene to open/close
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        pointerDownPos.x = e.clientX;
+        pointerDownPos.y = e.clientY;
+      });
+      renderer.domElement.addEventListener('pointerup', (e) => {
+        const dx = e.clientX - pointerDownPos.x;
+        const dy = e.clientY - pointerDownPos.y;
+        if (Math.hypot(dx, dy) > 5) return; // Ignore orbit drags
+        if (doorHitMeshes.length === 0 || counterBottomMode !== 'door') return;
+
+        const rect = renderer.domElement.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(doorHitMeshes, true);
+        if (hits.length > 0) {
+          toggleCounterDoors();
+        }
+      });
 
       window.addEventListener('resize', onWindowResize);
       animate();
@@ -505,72 +559,160 @@
       return group;
     }
 
-    const FABRIC_PALETTE = [
-      0x1d5b5b, // deep teal
-      0xdfd3c0, // linen beige
-      0xf2ece1, // cream
-      0x8fa390, // sage green
-      0xc47d62, // terracotta
-      0xd4a95a, // mustard
-      0x3b525c, // slate blue
-      0xa68a74  // taupe
-    ];
+    // Procedural Vertical Fabric Bolt Textures (matching the reference interior photo)
+    const FABRIC_SWATCH_CACHE = [];
+    function createFabricSwatchMaterial(idx) {
+      if (FABRIC_SWATCH_CACHE[idx]) return FABRIC_SWATCH_CACHE[idx];
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      const themes = [
+        { bg: '#627c3d', type: 'linen', accent: '#4a602c' },         // 선명한 올리브 그린
+        { bg: '#a3b848', type: 'linen', accent: '#839633' },         // 선명한 라임/모스 그린
+        { bg: '#262b2d', type: 'solid', accent: '#15181a' },         // 딥 차콜/블랙 (대비 강조)
+        { bg: '#e87e3a', type: 'floral_orange', accent: '#c95e1d' }, // 선명한 오렌지 플로럴
+        { bg: '#f4f1ea', type: 'floral_ivory', accent: '#3d453f' },  // 아이보리 보태니컬/블랙 플로럴
+        { bg: '#5a6a78', type: 'linen', accent: '#404d59' },         // 슬레이트 블루 그레이
+        { bg: '#7f9a3e', type: 'floral_green', accent: '#f7f3e6' },  // 리프 그린 잔꽃 무늬
+        { bg: '#b8c47d', type: 'linen', accent: '#94a15b' }          // 세이지 그린
+      ];
+      const t = themes[idx % themes.length];
+      ctx.fillStyle = t.bg;
+      ctx.fillRect(0, 0, 128, 256);
+
+      // Subtle vertical weave / fabric grain
+      ctx.globalAlpha = t.type === 'solid' ? 0.14 : 0.24;
+      for (let x = 0; x < 128; x += 3) {
+        ctx.fillStyle = (x % 6 === 0) ? '#ffffff' : t.accent;
+        ctx.fillRect(x, 0, 1.5, 256);
+      }
+
+      if (t.type === 'floral_orange') {
+        ctx.globalAlpha = 0.92;
+        for (let i = 0; i < 48; i++) {
+          const px = (i * 37) % 120 + 4;
+          const py = (i * 61) % 248 + 4;
+          ctx.fillStyle = i % 3 === 0 ? '#fff7e6' : (i % 3 === 1 ? '#5f7d32' : '#f2b880');
+          ctx.beginPath();
+          ctx.arc(px, py, 3 + (i % 4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (t.type === 'floral_ivory') {
+        ctx.globalAlpha = 0.88;
+        for (let i = 0; i < 52; i++) {
+          const px = (i * 29) % 120 + 4;
+          const py = (i * 53) % 248 + 4;
+          ctx.fillStyle = i % 2 === 0 ? '#2f3a34' : '#7d9257';
+          ctx.beginPath();
+          ctx.arc(px, py, 2.5 + (i % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (t.type === 'floral_green') {
+        ctx.globalAlpha = 0.9;
+        for (let i = 0; i < 40; i++) {
+          const px = (i * 41) % 120 + 4;
+          const py = (i * 67) % 248 + 4;
+          ctx.fillStyle = i % 2 === 0 ? '#fff8e7' : '#e8a262';
+          ctx.beginPath();
+          ctx.arc(px, py, 2.5 + (i % 3), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.globalAlpha = 1;
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.92,
+        metalness: 0.0
+      });
+      FABRIC_SWATCH_CACHE[idx] = mat;
+      return mat;
+    }
 
     function populateCompartmentFabrics(parentGroup, cx, bottomY, compW, compH, compD, seed) {
       const fGroup = new THREE.Group();
-      const usableW = compW - 0.03;
-      const colorA = FABRIC_PALETTE[seed % FABRIC_PALETTE.length];
-      const colorB = FABRIC_PALETTE[(seed + 3) % FABRIC_PALETTE.length];
-      const colorC = FABRIC_PALETTE[(seed + 5) % FABRIC_PALETTE.length];
+      const usableW = compW - 0.012;
+      const boltH = Math.max(0.08, compH - 0.012);
+      const boltD = compD * 0.72;
+      const boltCount = compW > 0.5 ? 8 : 6; // Dense vertical bolts filling each bay tightly
+      const boltW = usableW / boltCount;
+      const startX = cx - usableW / 2 + boltW / 2;
 
-      // Alternate between folded fabric stacks and standing bolts
-      if (seed % 3 === 0) {
-        // Folded fabric stack
-        const stackW = Math.min(usableW * 0.78, 0.30);
-        const stackD = compD * 0.76;
-        const layers = 3 + (seed % 2);
-        const lH = 0.045;
-        for (let i = 0; i < layers; i++) {
-          const mat = new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? colorA : colorB, roughness: 0.92 });
-          const m = new THREE.Mesh(new THREE.BoxGeometry(stackW - (i % 2) * 0.01, lH * 0.92, stackD), mat);
-          m.position.set(cx, bottomY + i * lH + lH / 2, 0.01);
-          m.castShadow = true;
-          m.receiveShadow = true;
-          fGroup.add(m);
-        }
-      } else if (seed % 3 === 1) {
-        // Standing rolled fabric bolts
-        const r = 0.042;
-        const count = Math.max(2, Math.min(4, Math.floor(usableW / (r * 2.2))));
-        const startX = cx - ((count - 1) * (r * 2.15)) / 2;
-        for (let i = 0; i < count; i++) {
-          const h = Math.min(compH * 0.62, 0.28 + ((seed + i) % 3) * 0.05);
-          const col = i % 3 === 0 ? colorA : (i % 3 === 1 ? colorB : colorC);
-          const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.88 });
-          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16), mat);
-          cyl.position.set(startX + i * r * 2.15, bottomY + h / 2, 0.01);
-          cyl.castShadow = true;
-          cyl.receiveShadow = true;
-          fGroup.add(cyl);
-        }
-      } else {
-        // Horizontal rolled bolts stacked
-        const r = 0.04;
-        const len = Math.min(usableW * 0.84, 0.34);
-        for (let i = 0; i < 2; i++) {
-          const mat = new THREE.MeshStandardMaterial({ color: i === 0 ? colorB : colorC, roughness: 0.9 });
-          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 16), mat);
-          cyl.rotation.z = Math.PI / 2;
-          cyl.position.set(cx, bottomY + r + i * (r * 1.9), 0.015);
-          cyl.castShadow = true;
-          cyl.receiveShadow = true;
-          fGroup.add(cyl);
-        }
+      for (let i = 0; i < boltCount; i++) {
+        // Repeating natural pattern sequence inspired by the reference photo
+        const patternIdx = (seed + i * 3 + (i % 2)) % 8;
+        const mat = createFabricSwatchMaterial(patternIdx);
+        const w = boltW * 0.94;
+        const dVariation = boltD * (0.94 + ((i + seed) % 3) * 0.03);
+
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, boltH, dVariation), mat);
+        mesh.position.set(
+          startX + i * boltW,
+          bottomY + boltH / 2 + 0.002,
+          compD * 0.1 - (boltD - dVariation) * 0.5
+        );
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        fGroup.add(mesh);
       }
 
       fGroup.visible = showFabrics;
       parentGroup.add(fGroup);
       fabricGroups.push(fGroup);
+    }
+
+    // Populate compartments with books (used for the Counter Cabinet)
+    function populateCompartmentBooks(parentGroup, cx, bottomY, compW, compH, compD, seed) {
+      const bGroup = new THREE.Group();
+      const usableW = compW - 0.03;
+      const bookColors = [
+        0x2b3a42, 0x5c6b73, 0x8f5d46, 0xd4a373,
+        0xccd5ae, 0xe9edc9, 0xfaedcd, 0x3f4e4f,
+        0xa27b5c, 0x6b705c, 0xb7b7a4, 0x9c6644,
+        0x4a5759, 0xdedbd2, 0x3d405b, 0xe07a5f
+      ];
+      let xCursor = cx - usableW / 2;
+      const maxX = cx + usableW / 2;
+      let idx = 0;
+
+      while (xCursor < maxX - 0.025) {
+        const rand = Math.abs(Math.sin((seed + idx * 13.37) * 91.7));
+        const thick = 0.016 + rand * 0.022;
+        if (xCursor + thick > maxX) break;
+
+        const bH = Math.min(compH - 0.03, 0.21 + ((seed + idx * 7) % 5) * 0.022);
+        const bD = Math.min(compD - 0.04, 0.17 + ((seed + idx * 3) % 4) * 0.018);
+        const color = bookColors[(seed + idx * 5) % bookColors.length];
+
+        const bookMat = new THREE.MeshStandardMaterial({
+          color,
+          roughness: 0.78,
+          metalness: 0.02
+        });
+
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(thick, bH, bD), bookMat);
+        mesh.position.set(
+          xCursor + thick / 2,
+          bottomY + bH / 2 + 0.001,
+          compD * 0.12 - (0.22 - bD) * 0.25
+        );
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        bGroup.add(mesh);
+
+        // Occasional slight gap between book groups
+        xCursor += thick + 0.002 + (idx % 6 === 5 ? 0.014 : 0);
+        idx++;
+      }
+
+      bGroup.visible = showFabrics;
+      parentGroup.add(bGroup);
+      fabricGroups.push(bGroup);
     }
 
     // =========================================================================
@@ -580,62 +722,97 @@
       const group = new THREE.Group();
       const innerW = w - 2 * PANEL_T;
       const innerD = d - BACK_T;
+      const seedOffset = options.seedOffset || 0;
 
       // Outer Side Panels
       group.add(createPanel(PANEL_T, h, d, -w / 2 + PANEL_T / 2, h / 2, 0));
       group.add(createPanel(PANEL_T, h, d, w / 2 - PANEL_T / 2, h / 2, 0));
 
+      // Top & Bottom Panels
+      group.add(createPanel(innerW, PANEL_T, d, 0, h - PANEL_T / 2, 0));
+      group.add(createPanel(innerW, PANEL_T, d, 0, PANEL_T / 2, 0));
+
       // Back Panel
-      const backMesh = new THREE.Mesh(new THREE.BoxGeometry(innerW, h, BACK_T), matBack);
+      const backMesh = new THREE.Mesh(new THREE.BoxGeometry(w - 0.004, h - 0.004, BACK_T), matBack);
       backMesh.position.set(0, h / 2, -d / 2 + BACK_T / 2);
       backMesh.receiveShadow = true;
       group.add(backMesh);
 
-      // Bottom & Top Panels
-      group.add(createPanel(innerW, PANEL_T, d, 0, PANEL_T / 2, 0));
-      group.add(createPanel(innerW, PANEL_T, d, 0, h - PANEL_T / 2, 0));
-
-      // Vertical Divider(s) if cols > 1
+      // Optional Center Vertical Divider (for 2-column cabinets)
+      const colW = (cols === 1) ? innerW : (innerW - PANEL_T) / 2;
       if (cols === 2) {
         group.add(createPanel(PANEL_T, h - 2 * PANEL_T, innerD, 0, h / 2, BACK_T / 2));
       }
 
-      // Compute scaled tier heights so they sum cleanly to total h
-      const sumMM = tiersMM.reduce((a, b) => a + b, 0);
-      const scaleY = h / (sumMM * MM);
-
+      // Horizontal Shelves & Compartments by Tier
+      const totalTierMM = tiersMM.reduce((a, b) => a + b, 0);
       let accY = 0;
-      const colW = (innerW - (cols - 1) * PANEL_T) / cols;
-      const seedOffset = options.seedOffset || 1;
 
       for (let t = 0; t < tiersMM.length; t++) {
-        const tierH = tiersMM[t] * MM * scaleY;
+        const tierH = (tiersMM[t] / totalTierMM) * h;
         const bottomSurfaceY = (t === 0) ? PANEL_T : accY + PANEL_T / 2;
 
-        // Horizontal Shelf above this tier (except top-most)
-        if (t < tiersMM.length - 1) {
-          const shelfY = accY + tierH;
-          group.add(createPanel(innerW, PANEL_T, innerD, 0, shelfY, BACK_T / 2));
+        // Add horizontal shelf divider between tiers
+        if (t > 0) {
+          group.add(createPanel(innerW, PANEL_T, innerD, 0, accY, BACK_T / 2));
         }
 
-        // Optional lower door on Counter Cabinet bottom tier (900mm)
-        const hasDoorHere = options.lowerDoor && t === 0;
-        if (hasDoorHere) {
-          const doorW = innerW - 0.004;
-          const doorH = tierH - PANEL_T - 0.006;
-          const doorPanel = createPanel(doorW, doorH, PANEL_T, 0, PANEL_T + doorH / 2 + 0.003, d / 2 + PANEL_T / 2 - 0.002);
-          group.add(doorPanel);
+        // Optional lower double hinged doors (양개문) + 450mm internal shelf on Counter Cabinet bottom tier (900mm)
+        if (options.isCounter && t === 0) {
+          // 1) Internal horizontal shelf at 450mm (centered inside the 900mm bottom section)
+          const midShelfY = tierH * 0.5;
+          group.add(createPanel(innerW, PANEL_T, innerD - 0.008, 0, midShelfY, BACK_T / 2 - 0.004));
 
-          // Minimal vertical handle
-          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.14, 0.022), matHandle);
-          handle.position.set(doorW / 2 - 0.04, PANEL_T + doorH * 0.65, d / 2 + PANEL_T + 0.01);
-          handle.castShadow = true;
-          group.add(handle);
+          // Populate both 450mm interior compartments with books
+          populateCompartmentBooks(group, 0, PANEL_T, innerW, midShelfY - PANEL_T * 1.5, innerD - 0.02, seedOffset + 1);
+          populateCompartmentBooks(group, 0, midShelfY + PANEL_T / 2, innerW, tierH - midShelfY - PANEL_T, innerD - 0.02, seedOffset + 3);
+
+          // 2) Double Hinged Doors (양개문: left & right hinges with 2mm center gap)
+          if (options.lowerDoor) {
+            const centerGap = 2 * MM;
+            const sideGap = 1 * MM;
+            const doorW = (innerW - centerGap - sideGap * 2) / 2; // ~280mm each inside 600mm cabinet
+            const doorH = tierH - PANEL_T - 0.006;
+            const doorCenterY = PANEL_T + doorH / 2 + 0.003;
+            const doorFrontZ = d / 2 - PANEL_T / 2;
+
+            // Left Door Hinge Pivot (mounted at inner left edge)
+            const leftPivot = new THREE.Group();
+            leftPivot.position.set(-innerW / 2 + sideGap, doorCenterY, d / 2);
+            const leftDoor = createPanel(doorW, doorH, PANEL_T, doorW / 2, 0, -PANEL_T / 2);
+            const leftHandle = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.13, 0.022), matHandle);
+            leftHandle.position.set(doorW - 0.028, doorH * 0.12, 0.012);
+            leftHandle.castShadow = true;
+            leftPivot.add(leftDoor);
+            leftPivot.add(leftHandle);
+            leftPivot.rotation.y = -currentDoorAngle;
+            group.add(leftPivot);
+
+            // Right Door Hinge Pivot (mounted at inner right edge)
+            const rightPivot = new THREE.Group();
+            rightPivot.position.set(innerW / 2 - sideGap, doorCenterY, d / 2);
+            const rightDoor = createPanel(doorW, doorH, PANEL_T, -doorW / 2, 0, -PANEL_T / 2);
+            const rightHandle = new THREE.Mesh(new THREE.BoxGeometry(0.011, 0.13, 0.022), matHandle);
+            rightHandle.position.set(-doorW + 0.028, doorH * 0.12, 0.012);
+            rightHandle.castShadow = true;
+            rightPivot.add(rightDoor);
+            rightPivot.add(rightHandle);
+            rightPivot.rotation.y = currentDoorAngle;
+            group.add(rightPivot);
+
+            counterDoorPivots.left = leftPivot;
+            counterDoorPivots.right = rightPivot;
+            doorHitMeshes.push(leftDoor, rightDoor, leftHandle, rightHandle);
+          }
         } else {
-          // Populate open compartments with fabric props
+          // Populate open compartments: books for Counter Cabinet, fabrics for Type A & B
           for (let c = 0; c < cols; c++) {
             const cx = (cols === 1) ? 0 : (c === 0 ? -colW / 2 - PANEL_T / 2 : colW / 2 + PANEL_T / 2);
-            populateCompartmentFabrics(group, cx, bottomSurfaceY, colW, tierH - PANEL_T, innerD, seedOffset + t * 5 + c * 7);
+            if (options.isCounter) {
+              populateCompartmentBooks(group, cx, bottomSurfaceY, colW, tierH - PANEL_T, innerD, seedOffset + t * 5 + c * 7);
+            } else {
+              populateCompartmentFabrics(group, cx, bottomSurfaceY, colW, tierH - PANEL_T, innerD, seedOffset + t * 5 + c * 7);
+            }
           }
         }
 
@@ -650,6 +827,7 @@
       const h = counterUse2500 ? 2500 * MM : 2400 * MM;
       const tiers = [900, 400, 400, 400, 400];
       return buildCabinetFrame(w, h, DEPTH, tiers, 1, {
+        isCounter: true,
         lowerDoor: counterBottomMode === 'door',
         seedOffset
       });
@@ -740,6 +918,10 @@
 
         // Left Height (Counter)
         addDimLine(new THREE.Vector3(leftX - 0.24, 0, 0), new THREE.Vector3(leftX - 0.24, counterH, 0), counterUse2500 ? '2,500 mm' : '2,400 mm', 'accent');
+        // Left Counter lower 900mm internal 450/450 split labels
+        const cBottomH = (900 / 2500) * counterH;
+        addDimLine(new THREE.Vector3(leftX - 0.08, 0, DEPTH / 2), new THREE.Vector3(leftX - 0.08, cBottomH * 0.5, DEPTH / 2), '450', 'sub');
+        addDimLine(new THREE.Vector3(leftX - 0.08, cBottomH * 0.5, DEPTH / 2), new THREE.Vector3(leftX - 0.08, cBottomH, DEPTH / 2), '450', 'sub');
         // Right Height (Type B)
         addDimLine(new THREE.Vector3(rightX + 0.24, 0, 0), new THREE.Vector3(rightX + 0.24, STD_H, 0), '2,400 mm', 'accent');
 
@@ -758,9 +940,14 @@
         const tiers = [900, 400, 400, 400, 400];
         const sum = tiers.reduce((a, b) => a + b, 0);
         let yAcc = 0;
-        tiers.forEach(t => {
+        tiers.forEach((t, idx) => {
           const th = (t / sum) * counterH;
           addDimLine(new THREE.Vector3(w / 2 + 0.08, yAcc, DEPTH / 2), new THREE.Vector3(w / 2 + 0.08, yAcc + th, DEPTH / 2), `${t}`, 'sub');
+          if (idx === 0) {
+            // Internal 450mm shelf split dimension lines inside/next to lower 900mm cabinet
+            addDimLine(new THREE.Vector3(-w / 2 - 0.07, yAcc, DEPTH / 2), new THREE.Vector3(-w / 2 - 0.07, yAcc + th * 0.5, DEPTH / 2), '450', 'sub');
+            addDimLine(new THREE.Vector3(-w / 2 - 0.07, yAcc + th * 0.5, DEPTH / 2), new THREE.Vector3(-w / 2 - 0.07, yAcc + th, DEPTH / 2), '450', 'sub');
+          }
           yAcc += th;
         });
 
@@ -811,6 +998,8 @@
     function rebuildScene() {
       clearGroup(rootCabinetGroup);
       fabricGroups = [];
+      counterDoorPivots = { left: null, right: null };
+      doorHitMeshes = [];
 
       if (selectedUnit === 'all') {
         const totalW = 3900 * MM;
@@ -854,11 +1043,11 @@
       if (selectedUnit === 'all') {
         title.textContent = '전체 조합 (5통 구성)';
         dim.textContent = `3,900 × ${depthMM} × ${ch} mm`;
-        detail.textContent = `카운터장 600 + 원단장A 800×3(2,400) + 원단장B 900 · 깊이 ${depthMM}mm`;
+        detail.textContent = `카운터장(양개문+450 선반) + 원단장A×3 + 원단장B · 깊이 ${depthMM}mm`;
       } else if (selectedUnit === 'counter') {
         title.textContent = '카운터장 (1통)';
         dim.textContent = `600 × ${depthMM} × ${ch} mm`;
-        detail.textContent = `1열 5단: 하단 900(${counterBottomMode === 'door' ? '도어' : '오픈'}) + 400×4단 · 깊이 ${depthMM}mm`;
+        detail.textContent = `하단 900(${counterBottomMode === 'door' ? '양개문' : '오픈'}+내부 450 선반) + 400×4단 · 깊이 ${depthMM}mm`;
       } else if (selectedUnit === 'typeA') {
         title.textContent = '원단장A (×3 제작)';
         dim.textContent = `800 × ${depthMM} × 2,400 mm`;
@@ -867,6 +1056,35 @@
         title.textContent = '원단장B (1통)';
         dim.textContent = `900 × ${depthMM} × 2,400 mm`;
         detail.textContent = `2열(450+450) × 3단(하 900 / 중 750 / 상 750) · 깊이 ${depthMM}mm`;
+      }
+    }
+
+    function setCounterBottomMode(mode) {
+      counterBottomMode = mode;
+      const btnDoor = document.getElementById('counter-mode-door');
+      const btnOpen = document.getElementById('counter-mode-open');
+      const btnToggle = document.getElementById('btn-toggle-doors');
+
+      if (mode === 'door') {
+        btnDoor.className = 'btn-pill py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-white text-neutral-900 shadow-sm';
+        btnOpen.className = 'btn-pill py-1.5 px-2 rounded-lg text-[11px] font-medium text-neutral-600 hover:text-neutral-900';
+        btnToggle.disabled = false;
+        btnToggle.classList.remove('opacity-40', 'cursor-not-allowed');
+      } else {
+        btnOpen.className = 'btn-pill py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-white text-neutral-900 shadow-sm';
+        btnDoor.className = 'btn-pill py-1.5 px-2 rounded-lg text-[11px] font-medium text-neutral-600 hover:text-neutral-900';
+        btnToggle.disabled = true;
+        btnToggle.classList.add('opacity-40', 'cursor-not-allowed');
+      }
+      rebuildScene();
+    }
+
+    function toggleCounterDoors() {
+      if (counterBottomMode !== 'door') return;
+      counterDoorsOpen = !counterDoorsOpen;
+      const txt = document.getElementById('btn-toggle-doors-text');
+      if (txt) {
+        txt.textContent = counterDoorsOpen ? '카운터장 양개문 닫기' : '카운터장 양개문 열기';
       }
     }
 
@@ -954,25 +1172,52 @@
 
       const isAll = selectedUnit === 'all';
       const dist = isAll ? 6.4 : 3.6;
+      const offsetX = isAll ? 0.55 : 0.28; // Shift view target slightly right so cabinet sits left of the right panel
 
       if (preset === 'perspective') {
-        camTargetPos = new THREE.Vector3(isAll ? 2.6 : 1.9, isAll ? 2.1 : 1.85, dist);
-        camTargetLookAt = new THREE.Vector3(0, 1.2, 0);
+        camTargetPos = new THREE.Vector3((isAll ? 2.6 : 1.9) + offsetX, isAll ? 2.1 : 1.85, dist);
+        camTargetLookAt = new THREE.Vector3(offsetX, 1.2, 0);
       } else if (preset === 'front') {
-        camTargetPos = new THREE.Vector3(0, 1.28, isAll ? 7.2 : 4.1);
-        camTargetLookAt = new THREE.Vector3(0, 1.24, 0);
+        camTargetPos = new THREE.Vector3(offsetX, 1.28, isAll ? 7.2 : 4.1);
+        camTargetLookAt = new THREE.Vector3(offsetX, 1.24, 0);
       } else if (preset === 'side') {
         camTargetPos = new THREE.Vector3(isAll ? 5.2 : 3.4, 1.35, 0.15);
         camTargetLookAt = new THREE.Vector3(0, 1.2, 0);
       } else if (preset === 'top') {
-        camTargetPos = new THREE.Vector3(0, isAll ? 6.8 : 4.2, isAll ? 1.8 : 1.1);
-        camTargetLookAt = new THREE.Vector3(0, 1.0, 0);
+        camTargetPos = new THREE.Vector3(offsetX, isAll ? 6.8 : 4.2, isAll ? 1.8 : 1.1);
+        camTargetLookAt = new THREE.Vector3(offsetX, 1.0, 0);
       }
       isAnimatingCam = true;
     }
 
+    function setDragMode(mode) {
+      dragMode = mode;
+      const btnRotate = document.getElementById('drag-mode-rotate');
+      const btnPan = document.getElementById('drag-mode-pan');
+      if (mode === 'pan') {
+        controls.mouseButtons.LEFT = THREE.MOUSE.PAN;
+        controls.touches.ONE = THREE.TOUCH.PAN;
+        if (renderer && renderer.domElement) renderer.domElement.style.cursor = 'grab';
+        if (btnPan) btnPan.className = 'drag-btn btn-pill px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-[#0f4c4c] text-white shadow-sm';
+        if (btnRotate) btnRotate.className = 'drag-btn btn-pill px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap text-neutral-700 hover:bg-neutral-900/5';
+      } else {
+        controls.mouseButtons.LEFT = THREE.MOUSE.ROTATE;
+        controls.touches.ONE = THREE.TOUCH.ROTATE;
+        if (renderer && renderer.domElement) renderer.domElement.style.cursor = 'default';
+        if (btnRotate) btnRotate.className = 'drag-btn btn-pill px-2.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-[#0f4c4c] text-white shadow-sm';
+        if (btnPan) btnPan.className = 'drag-btn btn-pill px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap text-neutral-700 hover:bg-neutral-900/5';
+      }
+    }
+
     function togglePanel() {
-      document.getElementById('control-panel').classList.toggle('translate-x-[120%]');
+      const panel = document.getElementById('control-panel');
+      if (panel.classList.contains('md:translate-x-0')) {
+        panel.classList.remove('md:translate-x-0');
+        panel.classList.add('translate-x-[120%]');
+      } else {
+        panel.classList.add('md:translate-x-0');
+        panel.classList.remove('translate-x-[120%]');
+      }
     }
 
     function onWindowResize() {
@@ -984,6 +1229,15 @@
 
     function animate() {
       requestAnimationFrame(animate);
+
+      // Smooth double hinged door (양개문) opening/closing animation (~105 deg)
+      const targetAngle = counterDoorsOpen ? MAX_DOOR_ANGLE : 0;
+      if (Math.abs(currentDoorAngle - targetAngle) > 0.002) {
+        currentDoorAngle += (targetAngle - currentDoorAngle) * 0.12;
+        if (counterDoorPivots.left) counterDoorPivots.left.rotation.y = -currentDoorAngle;
+        if (counterDoorPivots.right) counterDoorPivots.right.rotation.y = currentDoorAngle;
+      }
+
       if (isAnimatingCam && camTargetPos && camTargetLookAt) {
         camera.position.lerp(camTargetPos, 0.08);
         controls.target.lerp(camTargetLookAt, 0.08);
