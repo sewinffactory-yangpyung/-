@@ -171,6 +171,12 @@
         <button id="btn-toggle-drawers" onclick="toggleDrawers()" class="btn-pill w-full py-2 px-3 rounded-xl bg-[#0f4c4c] hover:bg-[#0c3f3f] text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-2">
           <span id="btn-toggle-drawers-text">하단 서랍 3칸 열기</span>
         </button>
+        <button id="btn-toggle-transparent" onclick="toggleTransparent()" class="btn-pill w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-300 text-xs font-semibold shadow-sm flex items-center justify-center gap-2">
+          <span id="btn-toggle-transparent-text">투명하게 보기 (15%)</span>
+        </button>
+        <button id="btn-toggle-explode" onclick="toggleExplode()" class="btn-pill w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-300 text-xs font-semibold shadow-sm flex items-center justify-center gap-2">
+          <span id="btn-toggle-explode-text">분리해서 보기</span>
+        </button>
         <label class="flex items-center justify-between bg-white/70 rounded-xl px-3 py-2 border border-neutral-200/80 cursor-pointer">
           <span class="text-xs font-medium text-neutral-800">타이틀 간접등 (LED)</span>
           <input id="chk-led" type="checkbox" checked onchange="toggleLED(this.checked)" class="w-4 h-4 accent-[#0f4c4c] rounded cursor-pointer" />
@@ -256,6 +262,9 @@
     let drawersOpen = false;
     let currentDrawerOffset = 0;
     const MAX_DRAWER_OFFSET = 280 * MM;
+    let isTransparent = false;
+    let isExploded = false;
+    let explodeFactor = 0;
     let ledOn = true;
     let showProps = true;
     let showDims = true;
@@ -264,6 +273,7 @@
 
     let scene, camera, renderer, controls;
     let rootGroup, dimLinesGroup;
+    let unitGroups = [];
     let drawerGroups = [];
     let propGroups = [];
     let ledMeshes = [];
@@ -325,11 +335,23 @@
 
     function initMaterials() {
       const f = FINISHES[currentFinish];
-      matBody = new THREE.MeshStandardMaterial({ map: f.bodyMap(), color: f.bodyColor, roughness: f.roughness, metalness: 0.03 });
-      matEdge = new THREE.MeshStandardMaterial({ color: f.edgeColor, roughness: 0.58, metalness: 0.04 });
-      matBack = new THREE.MeshStandardMaterial({ color: f.backColor, roughness: 0.88, metalness: 0 });
+      matBody = new THREE.MeshStandardMaterial({
+        map: f.bodyMap(), color: f.bodyColor, roughness: f.roughness, metalness: 0.03,
+        transparent: isTransparent, opacity: isTransparent ? 0.15 : 1.0, depthWrite: !isTransparent
+      });
+      matEdge = new THREE.MeshStandardMaterial({
+        color: f.edgeColor, roughness: 0.58, metalness: 0.04,
+        transparent: isTransparent, opacity: isTransparent ? 0.15 : 1.0, depthWrite: !isTransparent
+      });
+      matBack = new THREE.MeshStandardMaterial({
+        color: f.backColor, roughness: 0.88, metalness: 0,
+        transparent: isTransparent, opacity: isTransparent ? 0.15 : 1.0, depthWrite: !isTransparent
+      });
       matHandle = new THREE.MeshStandardMaterial({ color: f.handleColor, roughness: 0.35, metalness: 0.72 });
-      matPegboard = new THREE.MeshStandardMaterial({ map: createPegboardTexture(), roughness: 0.86, metalness: 0.02 });
+      matPegboard = new THREE.MeshStandardMaterial({
+        map: createPegboardTexture(), roughness: 0.86, metalness: 0.02,
+        transparent: isTransparent, opacity: isTransparent ? 0.15 : 1.0, depthWrite: !isTransparent
+      });
     }
 
     // =========================================================================
@@ -339,9 +361,9 @@
       const container = document.getElementById('canvas-container');
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0xd6cfc2);
-      scene.fog = new THREE.Fog(0xd6cfc2, 8, 22);
+      scene.fog = new THREE.Fog(0xd6cfc2, 10, 26);
 
-      camera = new THREE.PerspectiveCamera(35, container.clientWidth / container.clientHeight, 0.05, 50);
+      camera = new THREE.PerspectiveCamera(35, container.clientWidth / container.clientHeight, 0.05, 60);
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(container.clientWidth, container.clientHeight);
@@ -356,24 +378,24 @@
       controls.enableDamping = true;
       controls.dampingFactor = 0.06;
       controls.screenSpacePanning = true;
-      controls.minDistance = 0.6;
-      controls.maxDistance = 12;
+      controls.minDistance = 0.8;
+      controls.maxDistance = 14;
       controls.maxPolarAngle = Math.PI / 2 - 0.015;
       controls.addEventListener('start', () => { isAnimatingCam = false; });
 
       scene.add(new THREE.HemisphereLight(0xffffff, 0xd9d3c7, 0.82));
-      const key = new THREE.DirectionalLight(0xfff8ed, 0.88);
-      key.position.set(3.5, 5.5, 4.5);
+      const key = new THREE.DirectionalLight(0xfff8ed, 0.86);
+      key.position.set(4.0, 6.2, 5.0);
       key.castShadow = true;
       key.shadow.mapSize.set(2048, 2048);
-      const sd = 2.8;
+      const sd = 3.5;
       key.shadow.camera.left = -sd; key.shadow.camera.right = sd;
       key.shadow.camera.top = sd; key.shadow.camera.bottom = -sd;
       key.shadow.bias = -0.0005;
       scene.add(key);
 
       const fill = new THREE.DirectionalLight(0xdbeaf0, 0.36);
-      fill.position.set(-4.0, 2.5, 2.5);
+      fill.position.set(-4.0, 3.0, -3.5);
       scene.add(fill);
 
       const floor = new THREE.Mesh(
@@ -417,7 +439,7 @@
       return mesh;
     }
 
-    function populatePegboardProps(parent, innerW, pegBottomY, pegH, pegFrontZ) {
+    function populatePegboardProps(parent, innerW, pegBottomY, pegH, pegFrontZ, seed) {
       const pGroup = new THREE.Group();
       const colors = [0xb81d13, 0x0f5c43, 0xd47a00, 0x162b40, 0x991b1b, 0x2d5a1c, 0x4c2870, 0x111315];
       const cols = 7, rows = 3;
@@ -426,37 +448,33 @@
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          if ((r + c) % 6 === 0) continue;
+          if ((r + c + seed) % 6 === 0) continue;
           const x = -innerW / 2 + 0.06 + cellW * (c + 0.5);
-          const y = pegBottomY + 0.10 + cellH * (rows - 1 - r + 0.5);
+          const y = pegBottomY + 0.11 + cellH * (rows - 1 - r + 0.5);
 
           const hook = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.0035, 0.0035, 0.072, 8),
+            new THREE.CylinderGeometry(0.0035, 0.0035, 0.068, 8),
             new THREE.MeshStandardMaterial({ color: 0x262b30, metalness: 0.78, roughness: 0.25 })
           );
           hook.rotation.x = Math.PI / 2;
-          hook.position.set(x, y + 0.04, pegFrontZ + 0.036);
+          hook.position.set(x, y + 0.04, pegFrontZ + 0.034);
           pGroup.add(hook);
 
-          const cardW = cellW * 0.68;
-          const cardH = cellH * 0.64;
+          const cardW = cellW * (0.64 + ((r + c) % 2) * 0.12);
+          const cardH = cellH * 0.62;
           const card = new THREE.Mesh(
             new THREE.BoxGeometry(cardW, cardH, 0.006),
             new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55 })
           );
-          card.position.set(x, y - cardH * 0.16, pegFrontZ + 0.056);
+          card.position.set(x, y - cardH * 0.18, pegFrontZ + 0.052);
           card.castShadow = true;
           pGroup.add(card);
 
           const item = new THREE.Mesh(
-            new THREE.BoxGeometry(cardW * 0.78, cardH * 0.70, 0.028),
-            new THREE.MeshStandardMaterial({
-              color: colors[(r * 3 + c * 5) % colors.length],
-              roughness: 0.38,
-              metalness: 0.12
-            })
+            new THREE.BoxGeometry(cardW * 0.78, cardH * 0.68, 0.026),
+            new THREE.MeshStandardMaterial({ color: colors[(r * 3 + c * 5 + seed) % colors.length], roughness: 0.38, metalness: 0.12 })
           );
-          item.position.set(x, y - cardH * 0.20, pegFrontZ + 0.072);
+          item.position.set(x, y - cardH * 0.22, pegFrontZ + 0.068);
           item.castShadow = true;
           pGroup.add(item);
         }
@@ -467,27 +485,25 @@
     }
 
     // =========================================================================
-    // 5. BUILD 1500 NOTIONS CABINET (1500 × 450 × 1500 mm)
+    // 5. BUILD 1500 NOTIONS CABINET (1,500 × 450 × 1,500 mm)
     // =========================================================================
     function buildNotions1500() {
       const g = new THREE.Group();
       const innerW = W - 2 * PANEL_T;
       const y300 = 300 * MM;
-      const y1350 = 1350 * MM;
+      const y1350 = 1350 * MM; // 300 + 1,050
 
-      // Outer Frame (Left, Right, Top, Bottom, Back)
+      // Outer Frame (sides, top, bottom, back)
       g.add(createPanel(PANEL_T, H, D, -W / 2 + PANEL_T / 2, H / 2, 0));
       g.add(createPanel(PANEL_T, H, D,  W / 2 - PANEL_T / 2, H / 2, 0));
       g.add(createPanel(innerW, PANEL_T, D, 0, H - PANEL_T / 2, 0));
       g.add(createPanel(innerW, PANEL_T, D, 0, PANEL_T / 2, 0));
-      const back = new THREE.Mesh(new THREE.BoxGeometry(W - 0.004, H - 0.004, BACK_T), matBack);
-      back.position.set(0, H / 2, -D / 2 + BACK_T / 2);
-      g.add(back);
+      g.add(createPanel(W - 0.004, H - 0.004, BACK_T, 0, H / 2, -D / 2 + BACK_T / 2, matBack));
 
-      // Horizontal shelf above the 3 drawers (y = 300mm)
+      // Bottom drawer shelf (y = 300mm)
       g.add(createPanel(innerW, PANEL_T, D - BACK_T, 0, y300, BACK_T / 2));
 
-      // 1) Bottom 300mm: Three equal drawers (500mm each)
+      // 3 Drawers (500mm each)
       const dGap = 3 * MM;
       const dW = (innerW - dGap * 4) / 3;
       const dH = y300 - PANEL_T * 1.5 - 0.006;
@@ -497,7 +513,7 @@
         const dGroup = new THREE.Group();
         const dFront = createPanel(dW, dH, PANEL_T, cx, dCenterY, D / 2 - PANEL_T / 2);
         const dHandle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.022), matHandle);
-        dHandle.position.set(cx, PANEL_T + dH * 0.65, D / 2 + 0.012);
+        dHandle.position.set(cx, dCenterY + 0.02, D / 2 + 0.012);
         const dBox = createPanel(dW - 0.036, dH - 0.04, D * 0.72, cx, dCenterY, D / 2 - D * 0.36 - PANEL_T, matBack);
         dGroup.add(dFront, dHandle, dBox);
         dGroup.position.z = currentDrawerOffset;
@@ -505,90 +521,55 @@
         drawerGroups.push(dGroup);
       }
 
-      // 2) Pegboard Display (1050mm height + up to ceiling inner space, filling full width & height)
+      // Pegboard Display (1,050mm height)
       const pegBottomY = y300 + PANEL_T / 2;
-      const pegTopY = H - PANEL_T / 2;
-      const pegH = pegTopY - pegBottomY;
+      const pegH = 1050 * MM - PANEL_T;
       const pegZ = -D / 2 + BACK_T + 0.006;
       const pegMesh = new THREE.Mesh(new THREE.BoxGeometry(innerW, pegH, 0.012), matPegboard);
       pegMesh.position.set(0, pegBottomY + pegH / 2, pegZ);
       pegMesh.receiveShadow = true;
       g.add(pegMesh);
-      populatePegboardProps(g, innerW, pegBottomY, 1050 * MM - PANEL_T, pegZ + 0.006);
+      populatePegboardProps(g, innerW, pegBottomY, pegH, pegZ + 0.006, 7);
 
-      // 3) Flush Single-Piece Title Fascia (150mm height, y = 1350 ~ 1500mm)
-      const fasciaH = 150 * MM;
-      const fasciaMesh = new THREE.Mesh(new THREE.BoxGeometry(W, fasciaH, PANEL_T), matBody);
-      fasciaMesh.position.set(0, y1350 + fasciaH / 2, D / 2 - PANEL_T / 2);
-      fasciaMesh.castShadow = true;
-      fasciaMesh.receiveShadow = true;
-      g.add(fasciaMesh);
+      // Top Seamless Title Fascia Board (150mm, flush with cabinet front)
+      g.add(createPanel(W, 150 * MM, PANEL_T, 0, y1350 + 75 * MM, D / 2 - PANEL_T / 2));
 
-      // Title Text Plate
-      const canvas = document.createElement('canvas');
-      canvas.width = 768; canvas.height = 128;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#6e4c32';
-      ctx.fillRect(0, 0, 768, 128);
-      ctx.fillStyle = '#f8f5ef';
-      ctx.font = 'bold 40px Noto Sans KR, Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('1500 부자재 진열장', 384, 50);
-      ctx.fillStyle = '#e5dac7';
-      ctx.font = '500 20px Inter, Noto Sans KR, sans-serif';
-      ctx.fillText('Sewing Notions Display · 1500×450×1500', 384, 92);
-      const tTex = new THREE.CanvasTexture(canvas);
-      tTex.encoding = THREE.sRGBEncoding;
-      const frontPlate = new THREE.Mesh(
-        new THREE.PlaneGeometry(W, fasciaH),
-        new THREE.MeshStandardMaterial({ map: tTex, roughness: 0.72, metalness: 0.02 })
-      );
-      frontPlate.position.set(0, y1350 + fasciaH / 2, D / 2 + 0.0008);
-      g.add(frontPlate);
-
-      // 4) Recessed Indirect Yellow LED behind Title Fascia + Visible Triangular Light Beam
-      const ledZ = D / 2 - PANEL_T - 0.032;
-      const ledY = y1350 + fasciaH * 0.25;
+      // Recessed Yellow Indirect LED Bar & Triangular Volumetric Light Beam
+      const ledZ = D / 2 - PANEL_T - 0.035;
+      const ledY = H - PANEL_T - 0.012;
       const ledBar = new THREE.Mesh(
-        new THREE.BoxGeometry(innerW - 0.04, 0.018, 0.030),
+        new THREE.BoxGeometry(innerW - 0.04, 0.018, 0.032),
         new THREE.MeshBasicMaterial({ color: ledOn ? 0xffd24c : 0x555555 })
       );
       ledBar.position.set(0, ledY, ledZ);
       g.add(ledBar);
       ledMeshes.push(ledBar);
 
-      const ledLight = new THREE.PointLight(0xffd040, ledOn ? 1.8 : 0, 3.2, 1.35);
-      ledLight.position.set(0, y1350 - 0.04, D / 2 - 0.09);
+      const ledLight = new THREE.PointLight(0xffd040, ledOn ? 1.8 : 0, 3.0, 1.4);
+      ledLight.position.set(0, y1350 - 0.05, D / 2 - 0.09);
       g.add(ledLight);
       ledLights.push(ledLight);
-
-      const beamTopY = ledY - 0.005;
-      const beamBotY = pegBottomY + 0.01;
-      const beamBackZ = pegZ + 0.01;
-      const beamFrontBotZ = pegZ + (D * 0.56);
-      const halfBeamW = (innerW - 0.06) / 2;
 
       const beamCanvas = document.createElement('canvas');
       beamCanvas.width = 64; beamCanvas.height = 256;
       const bCtx = beamCanvas.getContext('2d');
       const bGrad = bCtx.createLinearGradient(0, 0, 0, 256);
-      bGrad.addColorStop(0, 'rgba(255, 224, 96, 0.68)');
-      bGrad.addColorStop(0.55, 'rgba(255, 224, 96, 0.26)');
-      bGrad.addColorStop(1, 'rgba(255, 224, 96, 0.05)');
+      bGrad.addColorStop(0, 'rgba(255, 224, 96, 0.65)');
+      bGrad.addColorStop(1, 'rgba(255, 224, 96, 0.04)');
       bCtx.fillStyle = bGrad;
       bCtx.fillRect(0, 0, 64, 256);
       const beamTex = new THREE.CanvasTexture(beamCanvas);
       beamTex.encoding = THREE.sRGBEncoding;
 
       const triMat = new THREE.MeshBasicMaterial({
-        map: beamTex,
-        color: 0xffe066,
-        transparent: true,
-        opacity: ledOn ? 0.88 : 0.0,
-        side: THREE.DoubleSide,
-        depthWrite: false
+        map: beamTex, color: 0xffe066, transparent: true,
+        opacity: ledOn ? 0.88 : 0.0, side: THREE.DoubleSide, depthWrite: false
       });
+      const halfBeamW = (innerW - 0.06) / 2;
+      const beamTopY = ledY - 0.005;
+      const beamBotY = pegBottomY + 0.01;
+      const beamBackZ = pegZ + 0.01;
+      const beamFrontBotZ = pegZ + D * 0.56;
 
       [-halfBeamW, halfBeamW].forEach(bx => {
         const triGeo = new THREE.BufferGeometry();
@@ -597,7 +578,7 @@
           bx, beamBotY, beamBackZ,
           bx, beamBotY, beamFrontBotZ
         ]), 3));
-        triGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0.5, 1.0, 0.0, 0.0, 1.0, 0.0]), 2));
+        triGeo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0.5, 1, 0, 0, 1, 0]), 2));
         const triMesh = new THREE.Mesh(triGeo, triMat);
         g.add(triMesh);
         ledMeshes.push(triMesh);
@@ -635,18 +616,15 @@
       clearGroup(dimLinesGroup);
       document.getElementById('dim-labels-layer').innerHTML = '';
       dimLabelSpecs = [];
-      const zF = D / 2 + 0.14;
+      const zF = D + 0.14;
 
-      addDimLine(new THREE.Vector3(-W / 2, H + 0.22, zF), new THREE.Vector3(W / 2, H + 0.22, zF), '전체 1,500 mm', 'accent');
+      addDimLine(new THREE.Vector3(-W / 2, H + 0.18, D), new THREE.Vector3(W / 2, H + 0.18, D), '전체 가로폭 1,500 mm', 'accent');
       addDimLine(new THREE.Vector3(-W / 2, 0.02, zF), new THREE.Vector3(-W / 2 + 0.5, 0.02, zF), '서랍 500', 'sub');
       addDimLine(new THREE.Vector3(-W / 2 + 0.5, 0.02, zF), new THREE.Vector3(-W / 2 + 1.0, 0.02, zF), '서랍 500', 'sub');
       addDimLine(new THREE.Vector3(-W / 2 + 1.0, 0.02, zF), new THREE.Vector3(W / 2, 0.02, zF), '서랍 500', 'sub');
-      addDimLine(new THREE.Vector3(-W / 2 - 0.08, 0, D), new THREE.Vector3(-W / 2 - 0.08, 0.3, D), '300', 'sub');
-      addDimLine(new THREE.Vector3(-W / 2 - 0.08, 0.3, D), new THREE.Vector3(-W / 2 - 0.08, 1.35, D), '1,050', 'sub');
-      addDimLine(new THREE.Vector3(-W / 2 - 0.08, 1.35, D), new THREE.Vector3(-W / 2 - 0.08, 1.5, D), '150', 'sub');
-      addDimLine(new THREE.Vector3(W / 2 + 0.14, 0.02, -D), new THREE.Vector3(W / 2 + 0.14, 0.02, D), '전체 깊이 900 mm', 'accent');
-      addDimLine(new THREE.Vector3(W / 2 + 0.14, H + 0.06, 0), new THREE.Vector3(W / 2 + 0.14, H + 0.06, D), '450', 'sub');
-      addDimLine(new THREE.Vector3(W / 2 + 0.14, H + 0.06, -D), new THREE.Vector3(W / 2 + 0.14, H + 0.06, 0), '450', 'sub');
+
+      addDimLine(new THREE.Vector3(-W / 2 - 0.18, 0, D), new THREE.Vector3(-W / 2 - 0.18, H, D), '1,500 mm', 'accent');
+      addDimLine(new THREE.Vector3(W / 2 + 0.14, 0.02, -D), new THREE.Vector3(W / 2 + 0.14, 0.02, D), '총 깊이 900 mm (450×2)', 'accent');
 
       dimLinesGroup.visible = showDims;
       updateDimensionLabels();
@@ -672,18 +650,25 @@
     // =========================================================================
     function rebuildScene() {
       clearGroup(rootGroup);
+      unitGroups = [];
       drawerGroups = []; propGroups = []; ledMeshes = []; ledLights = [];
 
       // 앞면(+Z 방향) 1500 부자재장
       const frontUnit = buildNotions1500();
       frontUnit.position.z = D / 2;
+      frontUnit.userData.baseZ = D / 2;
+      frontUnit.userData.explodeOffsetZ = 0.45;
       rootGroup.add(frontUnit);
+      unitGroups.push(frontUnit);
 
       // 뒷면(-Z 방향) 1500 부자재장 (뒷판끼리 서로 맞닿게 180도 회전 배치)
       const backUnit = buildNotions1500();
       backUnit.rotation.y = Math.PI;
       backUnit.position.z = -D / 2;
+      backUnit.userData.baseZ = -D / 2;
+      backUnit.userData.explodeOffsetZ = -0.45;
       rootGroup.add(backUnit);
+      unitGroups.push(backUnit);
 
       rebuildDimensions();
     }
@@ -691,6 +676,22 @@
     function toggleDrawers() {
       drawersOpen = !drawersOpen;
       document.getElementById('btn-toggle-drawers-text').textContent = drawersOpen ? '하단 서랍 3칸 닫기' : '하단 서랍 3칸 열기';
+    }
+    function toggleTransparent() {
+      isTransparent = !isTransparent;
+      [matBody, matEdge, matBack, matPegboard].forEach(m => {
+        m.transparent = isTransparent;
+        m.opacity = isTransparent ? 0.15 : 1.0;
+        m.depthWrite = !isTransparent;
+        m.needsUpdate = true;
+      });
+      document.getElementById('btn-toggle-transparent-text').textContent =
+        isTransparent ? '불투명하게 보기 (100%)' : '투명하게 보기 (15%)';
+    }
+    function toggleExplode() {
+      isExploded = !isExploded;
+      document.getElementById('btn-toggle-explode-text').textContent =
+        isExploded ? '합쳐서 보기' : '분리해서 보기';
     }
     function toggleLED(checked) {
       ledOn = checked;
@@ -767,6 +768,13 @@
       if (Math.abs(currentDrawerOffset - tDrawer) > 0.001) {
         currentDrawerOffset += (tDrawer - currentDrawerOffset) * 0.12;
         drawerGroups.forEach(d => d.position.z = currentDrawerOffset);
+      }
+      const tExplode = isExploded ? 1 : 0;
+      if (Math.abs(explodeFactor - tExplode) > 0.002) {
+        explodeFactor += (tExplode - explodeFactor) * 0.1;
+        unitGroups.forEach(u => {
+          u.position.z = u.userData.baseZ + u.userData.explodeOffsetZ * explodeFactor;
+        });
       }
       if (isAnimatingCam && camTargetPos && camTargetLookAt) {
         camera.position.lerp(camTargetPos, 0.08);
