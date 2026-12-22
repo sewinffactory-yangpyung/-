@@ -184,7 +184,7 @@
     <!-- Interactive Actions -->
     <div class="flex items-center gap-1.5 shrink-0">
       <button id="btn-toggle-doors" onclick="toggleAllDoors()" class="btn-pill py-1.5 px-3 rounded-xl bg-[#0f4c4c] hover:bg-[#0c3f3f] text-white text-xs font-semibold shadow-sm whitespace-nowrap">
-        <span id="btn-toggle-doors-text">양개문 전체 열기</span>
+        <span id="btn-toggle-doors-text">도어 전체 열기</span>
       </button>
       <button id="btn-toggle-drawers" onclick="toggleDrawers()" class="btn-pill py-1.5 px-3 rounded-xl bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-300 text-xs font-semibold shadow-sm whitespace-nowrap">
         <span id="btn-toggle-drawers-text">하단 서랍 열기</span>
@@ -207,12 +207,12 @@
         <span class="text-[11px] font-semibold text-neutral-900 whitespace-nowrap">월넛</span>
       </button>
       <button onclick="setFinish('oak')" data-finish="oak" class="finish-btn btn-pill flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white">
-        <span class="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #d7b878, #b8914f);"></span>
+        <span class="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #b89b55, #94783a);"></span>
         <span class="text-[11px] font-medium text-neutral-700 whitespace-nowrap">오크</span>
       </button>
       <button onclick="setFinish('red_mahogany')" data-finish="red_mahogany" class="finish-btn btn-pill flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white">
-        <span class="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #984e23, #6d3413);"></span>
-        <span class="text-[11px] font-medium text-neutral-700 whitespace-nowrap">레드마호가니</span>
+        <span class="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #bd6334, #8f431d);"></span>
+        <span class="text-[11px] font-medium text-neutral-700 whitespace-nowrap">마호가니</span>
       </button>
     </div>
 
@@ -256,12 +256,14 @@
     let currentDoorAngle = 0;
     let currentDrawerOffset = 0;
     const MAX_DOOR_ANGLE = THREE.MathUtils.degToRad(102);
+    const MAX_FLAP_ANGLE = THREE.MathUtils.degToRad(65); // 스윙 문 앞쪽 열림 각도
     const MAX_DRAWER_OFFSET = 380 * MM;
 
     // Three.js Globals
     let scene, camera, renderer, controls;
     let rootGroup, dimLinesGroup, floorMesh, gridHelper, backWallMesh;
     let doorPivots = [];
+    let flapPivots = [];
     let drawerGroups = [];
     let propGroups = [];
     let ledMeshes = [];
@@ -369,27 +371,27 @@
         edgeColor: 0x472f0e,
         backColor: 0x3b260a,
         handleColor: 0xc2a26b,
-        outlineColor: 0x291a06,
+        outlineColor: '#2d1a05', // 월넛보다 약 3톤 낮은 짙은 월넛 브라운
         roughness: 0.72
       },
       oak: {
-        // 본덱스 722 오크 (Oak)
-        bodyMap: () => createWoodTexture('#cfa865', '#9e793e', 0.14),
+        // 1079 짙은오크 (Oak)
+        bodyMap: () => createWoodTexture('#b0934f', '#806932', 0.14),
         bodyColor: 0xffffff,
-        edgeColor: 0xb38c4d,
-        backColor: 0xbfa065,
+        edgeColor: 0x91783c,
+        backColor: 0x9c8244,
         handleColor: 0x262626,
-        outlineColor: 0x6e5325,
+        outlineColor: '#6e5928', // 오크보다 약 3톤 낮은 짙은 오크 브라운
         roughness: 0.62
       },
       red_mahogany: {
-        // 본덱스 668 레드마호가니 (Red Mahogany)
-        bodyMap: () => createWoodTexture('#944c22', '#5c2b10', 0.16),
+        // 1063 마호가니 (Mahogany)
+        bodyMap: () => createWoodTexture('#b55d2e', '#753615', 0.16),
         bodyColor: 0xffffff,
-        edgeColor: 0x723816,
-        backColor: 0x5c2c11,
+        edgeColor: 0x8f451f,
+        backColor: 0x7a3817,
         handleColor: 0xc5a268,
-        outlineColor: 0x421d09,
+        outlineColor: '#632c10', // 마호가니보다 약 3톤 낮은 짙은 마호가니
         roughness: 0.68
       }
     };
@@ -414,9 +416,10 @@
         transparent: isTransparent, opacity: isTransparent ? 0.30 : 1.0, depthWrite: !isTransparent
       });
       matOutline = new THREE.LineBasicMaterial({
-        color: f.outlineColor, // 선택된 나무색보다 3톤 낮은 경계선
+        color: new THREE.Color(f.outlineColor).convertSRGBToLinear(), // sRGB->Linear 보정으로 회색빛 제거
         transparent: false,
-        opacity: 1.0
+        opacity: 1.0,
+        toneMapped: false
       });
     }
 
@@ -836,24 +839,47 @@
       // Lower double hinged doors
       addDoubleDoors(g, innerW, lowerDoorBottomY, lowerDoorH, DEPTH / 2);
 
-      // Left & Right top swing/flap doors for Recycling & General Trash
+      // Left & Right top swing/flap doors for Recycling & General Trash (사방 10mm 고정 프레임 + 내부 스윙문)
+      const frameT = 10 * MM; // 사방 10mm 프레임 두께
+      const flapClear = 2 * MM; // 프레임과 스윙문 사이 틈새
+      const flapInnerW = doorW - frameT * 2 - flapClear * 2;
+      const flapInnerH = flapH - frameT * 2 - flapClear * 2;
+
       [
         { x: -innerW / 2 + gap + doorW / 2, label: '재활용' },
         { x: innerW / 2 - gap - doorW / 2, label: '일반쓰레기' }
       ].forEach(slot => {
-        const flap = createPanel(doorW, flapH, PANEL_T, slot.x, flapBottomY + flapH / 2, DEPTH / 2 - PANEL_T / 2);
-        // Dark recessed push-in slot line at bottom edge of swing flap
+        // 1) 사방 10mm 고정 프레임 (상·하·좌·우)
+        const frameGroup = new THREE.Group();
+        const fZ = DEPTH / 2 - PANEL_T / 2;
+        const fTop = createPanel(doorW, frameT, PANEL_T, slot.x, flapBottomY + flapH - frameT / 2, fZ);
+        const fBot = createPanel(doorW, frameT, PANEL_T, slot.x, flapBottomY + frameT / 2, fZ);
+        const fLeft = createPanel(frameT, flapH - frameT * 2, PANEL_T, slot.x - doorW / 2 + frameT / 2, flapBottomY + flapH / 2, fZ);
+        const fRight = createPanel(frameT, flapH - frameT * 2, PANEL_T, slot.x + doorW / 2 - frameT / 2, flapBottomY + flapH / 2, fZ);
+        frameGroup.add(fTop, fBot, fLeft, fRight);
+        g.add(frameGroup);
+
+        // 2) 프레임 안쪽에서 앞쪽으로 열리는 스윙문
+        const flapPivot = new THREE.Group();
+        flapPivot.position.set(slot.x, flapBottomY + flapH - frameT - flapClear, DEPTH / 2);
+
+        const flap = createPanel(flapInnerW, flapInnerH, PANEL_T, 0, -flapInnerH / 2, -PANEL_T / 2);
         const slotTrim = new THREE.Mesh(
-          new THREE.BoxGeometry(doorW * 0.78, 0.012, 0.006),
+          new THREE.BoxGeometry(flapInnerW * 0.78, 0.012, 0.006),
           new THREE.MeshStandardMaterial({ color: 0x26211c, roughness: 0.6 })
         );
-        slotTrim.position.set(slot.x, flapBottomY + 0.02, DEPTH / 2 + 0.002);
+        slotTrim.position.set(0, -flapInnerH + 0.02, 0.002);
         const lbl = new THREE.Mesh(
-          new THREE.PlaneGeometry(doorW * 0.78, 0.055),
+          new THREE.PlaneGeometry(flapInnerW * 0.80, 0.052),
           new THREE.MeshBasicMaterial({ map: createLabelTexture(slot.label) })
         );
-        lbl.position.set(slot.x, flapBottomY + flapH * 0.56, DEPTH / 2 + 0.002);
-        g.add(flap, slotTrim, lbl);
+        lbl.position.set(0, -flapInnerH * 0.44, 0.002);
+
+        flapPivot.add(flap, slotTrim, lbl);
+        const ratio = MAX_FLAP_ANGLE / MAX_DOOR_ANGLE;
+        flapPivot.rotation.x = -currentDoorAngle * ratio;
+        g.add(flapPivot);
+        flapPivots.push(flapPivot);
       });
 
       // 2) Middle 600mm: Open niche with Water Purifier (정수기) + Recessed Indirect LED on ceiling
@@ -975,10 +1001,47 @@
         addDimLine(new THREE.Vector3(leftX - 0.08, 1.8, DEPTH / 2), new THREE.Vector3(leftX - 0.08, 1.95, DEPTH / 2), '150', 'sub');
         addDimLine(new THREE.Vector3(leftX - 0.08, 1.95, DEPTH / 2), new THREE.Vector3(leftX - 0.08, 2.4, DEPTH / 2), '450', 'sub');
         addDimLine(new THREE.Vector3(rightX + 0.14, 0.02, -DEPTH / 2), new THREE.Vector3(rightX + 0.14, 0.02, DEPTH / 2), '깊이 450 mm', 'accent');
+
+        // 하단 서랍폭 치수선 (부자재장 3통 × 서랍 2개, 각 실측 576 mm)
+        const innerW = 1200 * MM - 2 * PANEL_T;
+        const dGap = 4 * MM;
+        const dW = (innerW - dGap * 3) / 2;
+        const dY = 0.03;
+        const zDrawer = DEPTH / 2 + 0.08;
+        for (let i = 0; i < 3; i++) {
+          const cx = leftX + i * 1.2 + 0.6;
+          addDimLine(
+            new THREE.Vector3(cx - dW - dGap / 2, dY, zDrawer),
+            new THREE.Vector3(cx - dGap / 2, dY, zDrawer),
+            '576', 'sub'
+          );
+          addDimLine(
+            new THREE.Vector3(cx + dGap / 2, dY, zDrawer),
+            new THREE.Vector3(cx + dW + dGap / 2, dY, zDrawer),
+            '576', 'sub'
+          );
+        }
       } else if (selectedUnit === 'notions') {
         addDimLine(new THREE.Vector3(-0.6, 0.02, zF), new THREE.Vector3(0.6, 0.02, zF), '가로폭 1,200 mm', 'accent');
         addDimLine(new THREE.Vector3(0.74, 0.02, -DEPTH / 2), new THREE.Vector3(0.74, 0.02, DEPTH / 2), '깊이 450 mm', 'accent');
         addDimLine(new THREE.Vector3(-0.78, 0, 0), new THREE.Vector3(-0.78, TOTAL_H, 0), '2,400 mm', 'accent');
+
+        // 하단 서랍폭 치수선 (좌/우 2개, 각 실측 576 mm)
+        const innerW = 1200 * MM - 2 * PANEL_T;
+        const dGap = 4 * MM;
+        const dW = (innerW - dGap * 3) / 2;
+        const dY = 0.08;
+        const zDrawer = DEPTH / 2 + 0.08;
+        addDimLine(
+          new THREE.Vector3(-dW - dGap / 2, dY, zDrawer),
+          new THREE.Vector3(-dGap / 2, dY, zDrawer),
+          '576', 'sub'
+        );
+        addDimLine(
+          new THREE.Vector3(dGap / 2, dY, zDrawer),
+          new THREE.Vector3(dW + dGap / 2, dY, zDrawer),
+          '576', 'sub'
+        );
       } else {
         addDimLine(new THREE.Vector3(-0.3, 0.02, zF), new THREE.Vector3(0.3, 0.02, zF), '가로폭 600 mm', 'accent');
         addDimLine(new THREE.Vector3(0.44, 0.02, -DEPTH / 2), new THREE.Vector3(0.44, 0.02, DEPTH / 2), '깊이 450 mm', 'accent');
@@ -1008,7 +1071,7 @@
     // =========================================================================
     function rebuildScene() {
       clearGroup(rootGroup);
-      doorPivots = []; drawerGroups = []; propGroups = []; ledMeshes = []; ledLights = []; outlineLines = [];
+      doorPivots = []; flapPivots = []; drawerGroups = []; propGroups = []; ledMeshes = []; ledLights = []; outlineLines = [];
 
       if (selectedUnit === 'all') {
         const startX = -4200 * MM / 2;
@@ -1066,7 +1129,7 @@
 
     function toggleAllDoors() {
       doorsOpen = !doorsOpen;
-      document.getElementById('btn-toggle-doors-text').textContent = doorsOpen ? '양개문 전체 닫기' : '양개문 전체 열기';
+      document.getElementById('btn-toggle-doors-text').textContent = doorsOpen ? '도어 전체 닫기' : '도어 전체 열기';
     }
     function toggleDrawers() {
       drawersOpen = !drawersOpen;
@@ -1106,7 +1169,10 @@
       });
       matBody.map = f.bodyMap(); matBody.color.setHex(f.bodyColor); matBody.roughness = f.roughness; matBody.needsUpdate = true;
       matEdge.color.setHex(f.edgeColor); matBack.color.setHex(f.backColor); matHandle.color.setHex(f.handleColor);
-      if (matOutline) matOutline.color.setHex(f.outlineColor);
+      if (matOutline) {
+        matOutline.color.set(f.outlineColor).convertSRGBToLinear();
+        matOutline.needsUpdate = true;
+      }
       rebuildScene();
     }
 
@@ -1188,6 +1254,8 @@
       if (Math.abs(currentDoorAngle - tDoor) > 0.002) {
         currentDoorAngle += (tDoor - currentDoorAngle) * 0.12;
         doorPivots.forEach(p => { p.left.rotation.y = -currentDoorAngle; p.right.rotation.y = currentDoorAngle; });
+        const flapAngle = (currentDoorAngle / MAX_DOOR_ANGLE) * MAX_FLAP_ANGLE;
+        flapPivots.forEach(fp => { fp.rotation.x = -flapAngle; });
       }
       const tDrawer = drawersOpen ? MAX_DRAWER_OFFSET : 0;
       if (Math.abs(currentDrawerOffset - tDrawer) > 0.001) {
