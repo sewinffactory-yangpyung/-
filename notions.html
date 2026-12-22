@@ -22,7 +22,7 @@
       height: 100%;
       overflow: hidden;
       font-family: 'Noto Sans KR', 'Inter', sans-serif;
-      background-color: #d6cfc2;
+      background-color: #111111;
       color: #1f2421;
     }
     #canvas-container {
@@ -37,7 +37,7 @@
       height: 100%;
       outline: none;
     }
-    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar { width: 7px; height: 7px; }
     .custom-scroll::-webkit-scrollbar-track { background: transparent; }
     .custom-scroll::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.14); border-radius: 999px; }
 
@@ -125,7 +125,14 @@
   </div>
 
   <!-- Bottom Camera & Drag Mode Bar -->
-  <div class="fixed bottom-4 left-4 right-4 md:left-[455px] md:right-[300px] z-20 flex justify-center md:justify-start pointer-events-none">
+  <div class="fixed bottom-4 left-4 right-4 md:left-[455px] md:right-4 z-20 flex justify-center md:justify-end items-center gap-2 pointer-events-none">
+    <!-- Separate Background Light/Dark Toggle Button (same horizontal line) -->
+    <div class="panel-glass rounded-2xl p-1 pointer-events-auto shrink-0">
+      <button id="btn-toggle-bg" onclick="toggleBackgroundTheme()" class="btn-pill px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap text-neutral-800 hover:bg-neutral-900/5 flex items-center gap-1.5">
+        <span id="btn-toggle-bg-text">☀️ 배경 밝게</span>
+      </button>
+    </div>
+
     <div class="panel-glass rounded-2xl p-1 flex items-center gap-1 overflow-x-auto max-w-full pointer-events-auto">
       <button onclick="setCameraPreset('perspective')" data-preset="perspective" class="cam-btn btn-pill px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-[#0f4c4c] text-white shadow-sm">
         3/4 투시도
@@ -157,106 +164,71 @@
     <span class="hidden sm:inline">도구</span>
   </button>
 
-  <!-- Right Control Sidebar -->
-  <aside id="control-panel" class="fixed top-16 right-4 bottom-20 md:bottom-4 z-20 w-[276px] panel-glass rounded-2xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-[120%] md:translate-x-0">
-    <div class="px-4 py-3 border-b border-neutral-900/5 flex items-center justify-between">
-      <span class="text-xs font-bold text-neutral-800 tracking-wide">도면 뷰 & 옵션</span>
-      <button onclick="setCameraPreset('perspective')" class="text-[11px] font-medium text-[#0f4c4c] hover:underline">시점 초기화</button>
+  <!-- Top Horizontal Control Toolbar (under title) -->
+  <aside id="control-panel" class="fixed top-[72px] left-4 right-4 z-20 panel-glass rounded-2xl px-3 py-2 flex flex-nowrap items-center gap-2 transition-all duration-200 overflow-x-auto custom-scroll">
+    <!-- Unit Selector -->
+    <div class="flex items-center gap-1 shrink-0">
+      <button onclick="selectUnit('all')" data-unit="all" class="unit-btn btn-pill px-2.5 py-1.5 rounded-xl border border-[#0f4c4c] bg-[#0f4c4c] text-white text-[11px] font-semibold whitespace-nowrap shadow-sm">
+        전체 조합
+      </button>
+      <button onclick="selectUnit('notions')" data-unit="notions" class="unit-btn btn-pill px-2.5 py-1.5 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-neutral-800 text-[11px] font-medium whitespace-nowrap">
+        부자재장
+      </button>
+      <button onclick="selectUnit('pantry')" data-unit="pantry" class="unit-btn btn-pill px-2.5 py-1.5 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-neutral-800 text-[11px] font-medium whitespace-nowrap">
+        탕비장
+      </button>
     </div>
 
-    <div class="p-4 space-y-4 overflow-y-auto custom-scroll flex-1">
-      <!-- Unit Selector -->
-      <div>
-        <label class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block mb-2">가구 선택 (개별 / 전체)</label>
-        <div class="space-y-1.5">
-          <button onclick="selectUnit('all')" data-unit="all" class="unit-btn btn-pill w-full text-left px-3 py-2 rounded-xl border border-[#0f4c4c] bg-[#0f4c4c] text-white shadow-sm flex items-center justify-between">
-            <span class="text-xs font-semibold">전체 조합</span>
-            <span class="text-[10px] opacity-85">4,200 mm</span>
-          </button>
-          <button onclick="selectUnit('notions')" data-unit="notions" class="unit-btn btn-pill w-full text-left px-3 py-2 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-neutral-800 flex items-center justify-between">
-            <span class="text-xs font-medium">부자재장 (1세트)</span>
-            <span class="text-[10px] text-neutral-500">1200×450×2400</span>
-          </button>
-          <button onclick="selectUnit('pantry')" data-unit="pantry" class="unit-btn btn-pill w-full text-left px-3 py-2 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-neutral-800 flex items-center justify-between">
-            <span class="text-xs font-medium">탕비장 (1세트)</span>
-            <span class="text-[10px] text-neutral-500">600×450×2400</span>
-          </button>
-        </div>
-      </div>
+    <div class="hidden sm:block w-px h-6 bg-neutral-900/10 mx-0.5 shrink-0"></div>
 
-      <!-- Interactive Actions -->
-      <div class="pt-2 border-t border-neutral-900/5 space-y-2">
-        <label class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">문 / 서랍 / 조명 제어</label>
-        <button id="btn-toggle-doors" onclick="toggleAllDoors()" class="btn-pill w-full py-2 px-3 rounded-xl bg-[#0f4c4c] hover:bg-[#0c3f3f] text-white text-xs font-semibold shadow-sm flex items-center justify-center gap-2">
-          <span id="btn-toggle-doors-text">양개문 전체 열기</span>
-        </button>
-        <button id="btn-toggle-drawers" onclick="toggleDrawers()" class="btn-pill w-full py-2 px-3 rounded-xl bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-300 text-xs font-semibold shadow-sm flex items-center justify-center gap-2">
-          <span id="btn-toggle-drawers-text">하단 서랍 열기</span>
-        </button>
-        <label class="flex items-center justify-between bg-white/70 rounded-xl px-3 py-2 border border-neutral-200/80 cursor-pointer">
-          <span class="text-xs font-medium text-neutral-800">타이틀 간접등 (LED)</span>
-          <input id="chk-led" type="checkbox" checked onchange="toggleLED(this.checked)" class="w-4 h-4 accent-[#0f4c4c] rounded cursor-pointer" />
-        </label>
-      </div>
-
-      <!-- Material / Finish Presets -->
-      <div class="pt-2 border-t border-neutral-900/5">
-        <label class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block mb-2">마감재 / 컬러</label>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button onclick="setFinish('white')" data-finish="white" class="finish-btn btn-pill flex items-center gap-2 p-2 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-left">
-            <span class="w-4 h-4 rounded-full border border-black/15 shrink-0 bg-[#f6f5f2]"></span>
-            <span class="text-[11px] font-medium text-neutral-700">화이트</span>
-          </button>
-          <button onclick="setFinish('oak')" data-finish="oak" class="finish-btn btn-pill flex items-center gap-2 p-2 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-left">
-            <span class="w-4 h-4 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #d7b892, #b08960);"></span>
-            <span class="text-[11px] font-medium text-neutral-700">내추럴 오크</span>
-          </button>
-          <button onclick="setFinish('white_oak')" data-finish="white_oak" class="finish-btn btn-pill flex items-center gap-2 p-2 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-left">
-            <span class="w-4 h-4 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #f6f5f2 50%, #cfa97e 50%);"></span>
-            <span class="text-[11px] font-medium text-neutral-700">화이트+오크</span>
-          </button>
-          <button onclick="setFinish('walnut')" data-finish="walnut" class="finish-btn btn-pill flex items-center gap-2 p-2 rounded-xl border border-[#0f4c4c] bg-teal-900/5 text-left">
-            <span class="w-4 h-4 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #6e4e37, #473020);"></span>
-            <span class="text-[11px] font-semibold text-neutral-900">딥 월넛</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Display Toggles -->
-      <div class="pt-2 border-t border-neutral-900/5 space-y-2">
-        <label class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block">표시 설정</label>
-        <label class="flex items-center justify-between bg-white/70 rounded-xl px-3 py-2 border border-neutral-200/80 cursor-pointer">
-          <span class="text-xs font-medium text-neutral-800">부자재/정수기 예시 보기</span>
-          <input id="chk-props" type="checkbox" checked onchange="toggleProps(this.checked)" class="w-4 h-4 accent-[#0f4c4c] rounded cursor-pointer" />
-        </label>
-        <label class="flex items-center justify-between bg-white/70 rounded-xl px-3 py-2 border border-neutral-200/80 cursor-pointer">
-          <span class="text-xs font-medium text-neutral-800">치수선 표시 (mm)</span>
-          <input id="chk-dims" type="checkbox" checked onchange="toggleDimensions(this.checked)" class="w-4 h-4 accent-[#0f4c4c] rounded cursor-pointer" />
-        </label>
-      </div>
-
-      <!-- Breakdown Table -->
-      <div class="pt-2 border-t border-neutral-900/5">
-        <label class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider block mb-2">도면 입면 구성</label>
-        <div class="bg-[#f7f5f1] rounded-xl p-2.5 space-y-1.5 text-[11px] border border-neutral-900/5">
-          <div class="flex justify-between">
-            <span class="text-neutral-600">부자재장 (×3)</span>
-            <span class="font-semibold text-neutral-800">1200 × 450 × 2400</span>
-          </div>
-          <div class="flex justify-between">
-            <span class="text-neutral-600">탕비장 (×1)</span>
-            <span class="font-semibold text-neutral-800">600 × 450 × 2400</span>
-          </div>
-          <div class="flex justify-between pt-1 border-t border-neutral-900/10">
-            <span class="font-semibold text-[#0f4c4c]">실제 가로폭 합계</span>
-            <span class="font-bold text-[#0f4c4c]">4,200 mm</span>
-          </div>
-        </div>
-      </div>
+    <!-- Interactive Actions -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-toggle-doors" onclick="toggleAllDoors()" class="btn-pill py-1.5 px-3 rounded-xl bg-[#0f4c4c] hover:bg-[#0c3f3f] text-white text-xs font-semibold shadow-sm whitespace-nowrap">
+        <span id="btn-toggle-doors-text">양개문 전체 열기</span>
+      </button>
+      <button id="btn-toggle-drawers" onclick="toggleDrawers()" class="btn-pill py-1.5 px-3 rounded-xl bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-300 text-xs font-semibold shadow-sm whitespace-nowrap">
+        <span id="btn-toggle-drawers-text">하단 서랍 열기</span>
+      </button>
+      <button id="btn-toggle-transparent" onclick="toggleTransparent()" class="btn-pill py-1.5 px-3 rounded-xl bg-white hover:bg-neutral-50 text-neutral-800 border border-neutral-300 text-xs font-semibold shadow-sm whitespace-nowrap">
+        <span id="btn-toggle-transparent-text">투명하게 보기 (30%)</span>
+      </button>
+      <label class="flex items-center gap-1.5 bg-white/70 rounded-xl px-2.5 py-1.5 border border-neutral-200/80 cursor-pointer whitespace-nowrap">
+        <input id="chk-led" type="checkbox" checked onchange="toggleLED(this.checked)" class="w-3.5 h-3.5 accent-[#0f4c4c] rounded cursor-pointer" />
+        <span class="text-[11px] font-medium text-neutral-800">간접등 (LED)</span>
+      </label>
     </div>
 
-    <div class="px-4 py-2 bg-neutral-900/[0.03] border-t border-neutral-900/5 text-[10px] text-neutral-500 text-center">
-      드래그: 회전 · 휠: 확대/축소 · 우클릭/이동모드: 이동
+    <div class="hidden sm:block w-px h-6 bg-neutral-900/10 mx-0.5 shrink-0"></div>
+
+    <!-- Material / Finish Presets -->
+    <div class="flex items-center gap-1 shrink-0">
+      <button onclick="setFinish('walnut')" data-finish="walnut" class="finish-btn btn-pill flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl border border-[#0f4c4c] bg-teal-900/5">
+        <span class="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #614012, #432b09);"></span>
+        <span class="text-[11px] font-semibold text-neutral-900 whitespace-nowrap">월넛</span>
+      </button>
+      <button onclick="setFinish('oak')" data-finish="oak" class="finish-btn btn-pill flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white">
+        <span class="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #d7b878, #b8914f);"></span>
+        <span class="text-[11px] font-medium text-neutral-700 whitespace-nowrap">오크</span>
+      </button>
+      <button onclick="setFinish('red_mahogany')" data-finish="red_mahogany" class="finish-btn btn-pill flex items-center gap-1.5 py-1.5 px-2.5 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white">
+        <span class="w-3.5 h-3.5 rounded-full border border-black/15 shrink-0" style="background: linear-gradient(135deg, #984e23, #6d3413);"></span>
+        <span class="text-[11px] font-medium text-neutral-700 whitespace-nowrap">레드마호가니</span>
+      </button>
+    </div>
+
+    <div class="hidden sm:block w-px h-6 bg-neutral-900/10 mx-0.5 shrink-0"></div>
+
+    <!-- Display Toggles & Reset -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <label class="flex items-center gap-1.5 bg-white/70 rounded-xl px-2.5 py-1.5 border border-neutral-200/80 cursor-pointer whitespace-nowrap">
+        <input id="chk-props" type="checkbox" checked onchange="toggleProps(this.checked)" class="w-3.5 h-3.5 accent-[#0f4c4c] rounded cursor-pointer" />
+        <span class="text-[11px] font-medium text-neutral-800">부자재/정수기</span>
+      </label>
+      <label class="flex items-center gap-1.5 bg-white/70 rounded-xl px-2.5 py-1.5 border border-neutral-200/80 cursor-pointer whitespace-nowrap">
+        <input id="chk-dims" type="checkbox" checked onchange="toggleDimensions(this.checked)" class="w-3.5 h-3.5 accent-[#0f4c4c] rounded cursor-pointer" />
+        <span class="text-[11px] font-medium text-neutral-800">치수선 (mm)</span>
+      </label>
+      <button onclick="setCameraPreset('perspective')" class="text-[11px] font-semibold text-[#0f4c4c] hover:underline whitespace-nowrap px-1">시점 초기화</button>
     </div>
   </aside>
 
@@ -273,26 +245,29 @@
     let selectedUnit = 'all';     // 'all' | 'notions' | 'pantry'
     let doorsOpen = false;
     let drawersOpen = false;
+    let isTransparent = false;
     let ledOn = true;
     let showProps = true;
     let showDims = true;
     let currentFinish = 'walnut';
     let dragMode = 'rotate';
+    let isDarkBg = true;
 
     let currentDoorAngle = 0;
     let currentDrawerOffset = 0;
     const MAX_DOOR_ANGLE = THREE.MathUtils.degToRad(102);
-    const MAX_DRAWER_OFFSET = 280 * MM;
+    const MAX_DRAWER_OFFSET = 380 * MM;
 
     // Three.js Globals
     let scene, camera, renderer, controls;
-    let rootGroup, dimLinesGroup;
+    let rootGroup, dimLinesGroup, floorMesh, gridHelper, backWallMesh;
     let doorPivots = [];
     let drawerGroups = [];
     let propGroups = [];
     let ledMeshes = [];
     let ledLights = [];
-    let matBody, matEdge, matBack, matHandle, matPegboard;
+    let matBody, matEdge, matBack, matHandle, matPegboard, matOutline;
+    let outlineLines = [];
     let dimLabelSpecs = [];
     let camTargetPos = null, camTargetLookAt = null, isAnimatingCam = false;
 
@@ -305,10 +280,10 @@
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = baseHex;
       ctx.fillRect(0, 0, 512, 512);
-      ctx.globalAlpha = contrast;
+      ctx.globalAlpha = contrast * 0.30; // 기존 진하기의 30% 수준으로 은은하게
       for (let i = 0; i < 160; i++) {
         ctx.fillStyle = i % 3 === 0 ? '#ffffff' : grainHex;
-        ctx.fillRect(Math.random() * 512, 0, 1 + Math.random() * 5, 512);
+        ctx.fillRect(Math.random() * 512, 0, 1 + Math.random() * 1, 512); // 1~2px 얇은 결
       }
       ctx.globalAlpha = 1;
       const tex = new THREE.CanvasTexture(canvas);
@@ -387,19 +362,62 @@
     }
 
     const FINISHES = {
-      white: { bodyMap: () => null, bodyColor: 0xf6f5f2, edgeColor: 0xe6e4df, backColor: 0xfafaf8, handleColor: 0x374151, roughness: 0.45 },
-      oak: { bodyMap: () => createWoodTexture('#cfa87c', '#9c7347', 0.15), bodyColor: 0xffffff, edgeColor: 0xb99163, backColor: 0xece5da, handleColor: 0x262626, roughness: 0.62 },
-      white_oak: { bodyMap: () => null, bodyColor: 0xf6f5f2, edgeColor: 0xc9a070, backColor: 0xfaf9f6, handleColor: 0xa68352, roughness: 0.48 },
-      walnut: { bodyMap: () => createWoodTexture('#785337', '#5a3c26', 0.035), bodyColor: 0xffffff, edgeColor: 0x61422b, backColor: 0x573b26, handleColor: 0xb89763, roughness: 0.72 }
+      walnut: {
+        // 본덱스 733 월넛 (Walnut) - 한 톤 더 밝은 월넛
+        bodyMap: () => createWoodTexture('#5e3f14', '#3d280b', 0.14),
+        bodyColor: 0xffffff,
+        edgeColor: 0x472f0e,
+        backColor: 0x3b260a,
+        handleColor: 0xc2a26b,
+        outlineColor: 0x291a06,
+        roughness: 0.72
+      },
+      oak: {
+        // 본덱스 722 오크 (Oak)
+        bodyMap: () => createWoodTexture('#cfa865', '#9e793e', 0.14),
+        bodyColor: 0xffffff,
+        edgeColor: 0xb38c4d,
+        backColor: 0xbfa065,
+        handleColor: 0x262626,
+        outlineColor: 0x6e5325,
+        roughness: 0.62
+      },
+      red_mahogany: {
+        // 본덱스 668 레드마호가니 (Red Mahogany)
+        bodyMap: () => createWoodTexture('#944c22', '#5c2b10', 0.16),
+        bodyColor: 0xffffff,
+        edgeColor: 0x723816,
+        backColor: 0x5c2c11,
+        handleColor: 0xc5a268,
+        outlineColor: 0x421d09,
+        roughness: 0.68
+      }
     };
 
     function initMaterials() {
       const f = FINISHES[currentFinish];
-      matBody = new THREE.MeshStandardMaterial({ map: f.bodyMap(), color: f.bodyColor, roughness: f.roughness, metalness: 0.03 });
-      matEdge = new THREE.MeshStandardMaterial({ color: f.edgeColor, roughness: 0.58, metalness: 0.04 });
-      matBack = new THREE.MeshStandardMaterial({ color: f.backColor, roughness: 0.88, metalness: 0 });
+      matBody = new THREE.MeshStandardMaterial({
+        map: f.bodyMap(), color: f.bodyColor, roughness: f.roughness, metalness: 0.03,
+        transparent: isTransparent, opacity: isTransparent ? 0.30 : 1.0, depthWrite: !isTransparent
+      });
+      matEdge = new THREE.MeshStandardMaterial({
+        color: f.edgeColor, roughness: 0.58, metalness: 0.04,
+        transparent: isTransparent, opacity: isTransparent ? 0.30 : 1.0, depthWrite: !isTransparent
+      });
+      matBack = new THREE.MeshStandardMaterial({
+        color: f.backColor, roughness: 0.88, metalness: 0,
+        transparent: isTransparent, opacity: isTransparent ? 0.30 : 1.0, depthWrite: !isTransparent
+      });
       matHandle = new THREE.MeshStandardMaterial({ color: f.handleColor, roughness: 0.35, metalness: 0.72 });
-      matPegboard = new THREE.MeshStandardMaterial({ map: createPegboardTexture(), roughness: 0.86, metalness: 0.02 });
+      matPegboard = new THREE.MeshStandardMaterial({
+        map: createPegboardTexture(), roughness: 0.86, metalness: 0.02,
+        transparent: isTransparent, opacity: isTransparent ? 0.30 : 1.0, depthWrite: !isTransparent
+      });
+      matOutline = new THREE.LineBasicMaterial({
+        color: f.outlineColor, // 선택된 나무색보다 3톤 낮은 경계선
+        transparent: false,
+        opacity: 1.0
+      });
     }
 
     // =========================================================================
@@ -408,8 +426,8 @@
     function init() {
       const container = document.getElementById('canvas-container');
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xd6cfc2);
-      scene.fog = new THREE.Fog(0xd6cfc2, 10, 26);
+      scene.background = new THREE.Color(0x323236);
+      scene.fog = new THREE.Fog(0x323236, 12, 30);
 
       camera = new THREE.PerspectiveCamera(35, container.clientWidth / container.clientHeight, 0.05, 60);
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -448,15 +466,31 @@
 
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(30, 30),
-        new THREE.MeshStandardMaterial({ color: 0xcfc7b8, roughness: 0.92 })
+        new THREE.MeshStandardMaterial({ color: 0x222225, roughness: 0.96 })
       );
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       scene.add(floor);
+      floorMesh = floor;
 
-      const grid = new THREE.GridHelper(16, 32, 0xa89f91, 0xbdb5a7);
+      const grid = new THREE.GridHelper(16, 32, 0x3a3a3f, 0x2c2c30);
       grid.position.y = 0.001;
       scene.add(grid);
+      gridHelper = grid;
+
+      // 뒷배경 벽면 및 타일 그리드
+      backWallMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 14),
+        new THREE.MeshStandardMaterial({ color: 0x323236, roughness: 0.96 })
+      );
+      // 뒷배경 벽면
+      backWallMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(30, 14),
+        new THREE.MeshStandardMaterial({ color: 0x323236, roughness: 0.96 })
+      );
+      backWallMesh.position.set(0, 7, -DEPTH / 2 - 0.06);
+      backWallMesh.receiveShadow = true;
+      scene.add(backWallMesh);
 
       rootGroup = new THREE.Group();
       dimLinesGroup = new THREE.Group();
@@ -481,14 +515,13 @@
     // =========================================================================
     function createPanel(w, h, d, x, y, z, hasFrontEdge = true) {
       const g = new THREE.Group();
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), matBody);
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, matBody);
       mesh.castShadow = true; mesh.receiveShadow = true;
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), matOutline);
+      mesh.add(edges);
+      outlineLines.push(edges);
       g.add(mesh);
-      if (hasFrontEdge && currentFinish === 'white_oak') {
-        const edge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.0005, h + 0.0005, 0.005), matEdge);
-        edge.position.z = d / 2 + 0.0015;
-        g.add(edge);
-      }
       g.position.set(x, y, z);
       return g;
     }
@@ -615,13 +648,35 @@
         const dFront = createPanel(singleDrawerW, dH, PANEL_T, cx, drawerCenterY, DEPTH / 2 - PANEL_T / 2);
         const dHandle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.012, 0.022), matHandle);
         dHandle.position.set(cx, PANEL_T + dH * 0.65, DEPTH / 2 + 0.012);
-        const dBox = new THREE.Mesh(new THREE.BoxGeometry(singleDrawerW - 0.036, dH - 0.04, DEPTH * 0.72), matBack);
-        dBox.position.set(cx, drawerCenterY, DEPTH / 2 - DEPTH * 0.36 - PANEL_T);
-        dGroup.add(dFront, dHandle, dBox);
+
+        // 위쪽이 뚫린 진짜 서랍 통 (바닥판 + 좌/우 측판 + 뒷판)
+        const boxW = singleDrawerW - 0.036;
+        const boxH = dH - 0.04;
+        const boxD = DEPTH * 0.78;
+        const boxT = 12 * MM;
+        const boxZ = DEPTH / 2 - PANEL_T - boxD / 2;
+        const boxBottomY = drawerCenterY - boxH / 2;
+
+        const dBottom = new THREE.Mesh(new THREE.BoxGeometry(boxW, boxT, boxD), matBack);
+        dBottom.position.set(cx, boxBottomY + boxT / 2, boxZ);
+        const dSideL = new THREE.Mesh(new THREE.BoxGeometry(boxT, boxH, boxD), matBack);
+        dSideL.position.set(cx - boxW / 2 + boxT / 2, drawerCenterY, boxZ);
+        const dSideR = new THREE.Mesh(new THREE.BoxGeometry(boxT, boxH, boxD), matBack);
+        dSideR.position.set(cx + boxW / 2 - boxT / 2, drawerCenterY, boxZ);
+        const dBack = new THREE.Mesh(new THREE.BoxGeometry(boxW - boxT * 2, boxH, boxT), matBack);
+        dBack.position.set(cx, drawerCenterY, boxZ - boxD / 2 + boxT / 2);
+        [dBottom, dSideL, dSideR, dBack].forEach(p => {
+          p.add(new THREE.LineSegments(new THREE.EdgesGeometry(p.geometry), matOutline));
+        });
+
+        dGroup.add(dFront, dHandle, dBottom, dSideL, dSideR, dBack);
         dGroup.position.z = currentDrawerOffset;
         g.add(dGroup);
         drawerGroups.push(dGroup);
       });
+
+      // 하단 서랍 위 수평 상판 (y = 300mm)
+      g.add(createPanel(innerW, PANEL_T, DEPTH - BACK_T, 0, y300, BACK_T / 2));
 
       // 2) Pegboard Display Section (1500mm + 150mm inner headroom = 1650mm back wall)
       const pegBottomY = y300 + PANEL_T / 2;
@@ -734,7 +789,7 @@
       return g;
     }
 
-    // Continuous seamless TITLE fascia board flush with cabinet front (일체형)
+    // Continuous seamless TITLE fascia board flush with cabinet front (일체형, 텍스트 없이 색상 통일)
     function createContinuousTitleFascia(unitCount) {
       const group = new THREE.Group();
       const totalW = unitCount * 1200 * MM;
@@ -742,55 +797,9 @@
       const yCenter = 1800 * MM + h / 2;
       const zFront = DEPTH / 2; // 덧댄 돌출 없이 가구 전면과 완전히 일치하는 동일 평면
 
-      // Base seamless walnut fascia board (flush with side panels & doors)
-      const fasciaMesh = new THREE.Mesh(new THREE.BoxGeometry(totalW, h, PANEL_T), matBody);
-      fasciaMesh.position.set(0, yCenter, zFront - PANEL_T / 2);
-      fasciaMesh.castShadow = true;
-      fasciaMesh.receiveShadow = true;
+      // 다른 구성물과 동일한 재질·색상 및 경계선 적용
+      const fasciaMesh = createPanel(totalW, h, PANEL_T, 0, yCenter, zFront - PANEL_T / 2);
       group.add(fasciaMesh);
-
-      // Front title text canvas spanning continuously with zero vertical seam lines
-      const canvas = document.createElement('canvas');
-      canvas.width = 512 * unitCount;
-      canvas.height = 128;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#6e4c32';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Very subtle uniform walnut grain
-      ctx.globalAlpha = 0.03;
-      for (let i = 0; i < 80; i++) {
-        ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#3a2618';
-        ctx.fillRect(0, Math.random() * canvas.height, canvas.width, 1.5);
-      }
-      ctx.globalAlpha = 1;
-
-      const titles = [
-        { main: '재단용품 / 제도용품', sub: 'TITLE 1 · Cutting / Drafting tools' },
-        { main: '부자재 / 봉제용품', sub: 'TITLE 2 · Zippers / Tapes / Lace' },
-        { main: '단추 / 스냅 / 도구', sub: 'TITLE 3 · Buttons / Snaps / Tools' }
-      ];
-      for (let i = 0; i < unitCount; i++) {
-        const cx = (i + 0.5) * 512;
-        ctx.fillStyle = '#f8f5ef';
-        ctx.font = 'bold 34px Noto Sans KR, Inter, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(titles[i].main, cx, 50);
-
-        ctx.fillStyle = '#e5dac7';
-        ctx.font = '500 18px Inter, Noto Sans KR, sans-serif';
-        ctx.fillText(titles[i].sub, cx, 90);
-      }
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.encoding = THREE.sRGBEncoding;
-      const frontPlate = new THREE.Mesh(
-        new THREE.PlaneGeometry(totalW, h),
-        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.02 })
-      );
-      frontPlate.position.set(0, yCenter, zFront + 0.0008);
-      group.add(frontPlate);
 
       return group;
     }
@@ -999,7 +1008,7 @@
     // =========================================================================
     function rebuildScene() {
       clearGroup(rootGroup);
-      doorPivots = []; drawerGroups = []; propGroups = []; ledMeshes = []; ledLights = [];
+      doorPivots = []; drawerGroups = []; propGroups = []; ledMeshes = []; ledLights = []; outlineLines = [];
 
       if (selectedUnit === 'all') {
         const startX = -4200 * MM / 2;
@@ -1048,8 +1057,8 @@
     function selectUnit(u) {
       selectedUnit = u;
       document.querySelectorAll('.unit-btn').forEach(b => {
-        if (b.dataset.unit === u) b.className = 'unit-btn btn-pill w-full text-left px-3 py-2 rounded-xl border border-[#0f4c4c] bg-[#0f4c4c] text-white shadow-sm flex items-center justify-between';
-        else b.className = 'unit-btn btn-pill w-full text-left px-3 py-2 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-neutral-800 flex items-center justify-between';
+        if (b.dataset.unit === u) b.className = 'unit-btn btn-pill px-2.5 py-1.5 rounded-xl border border-[#0f4c4c] bg-[#0f4c4c] text-white text-[11px] font-semibold whitespace-nowrap shadow-sm';
+        else b.className = 'unit-btn btn-pill px-2.5 py-1.5 rounded-xl border border-neutral-200 bg-white/70 hover:bg-white text-neutral-800 text-[11px] font-medium whitespace-nowrap';
       });
       rebuildScene();
       setCameraPreset('perspective');
@@ -1062,6 +1071,17 @@
     function toggleDrawers() {
       drawersOpen = !drawersOpen;
       document.getElementById('btn-toggle-drawers-text').textContent = drawersOpen ? '하단 서랍 닫기' : '하단 서랍 열기';
+    }
+    function toggleTransparent() {
+      isTransparent = !isTransparent;
+      [matBody, matEdge, matBack, matPegboard].forEach(m => {
+        m.transparent = isTransparent;
+        m.opacity = isTransparent ? 0.30 : 1.0;
+        m.depthWrite = !isTransparent;
+        m.needsUpdate = true;
+      });
+      document.getElementById('btn-toggle-transparent-text').textContent =
+        isTransparent ? '불투명하게 보기 (100%)' : '투명하게 보기 (30%)';
     }
     function toggleLED(checked) {
       ledOn = checked;
@@ -1086,6 +1106,7 @@
       });
       matBody.map = f.bodyMap(); matBody.color.setHex(f.bodyColor); matBody.roughness = f.roughness; matBody.needsUpdate = true;
       matEdge.color.setHex(f.edgeColor); matBack.color.setHex(f.backColor); matHandle.color.setHex(f.handleColor);
+      if (matOutline) matOutline.color.setHex(f.outlineColor);
       rebuildScene();
     }
 
@@ -1130,10 +1151,34 @@
 
     function togglePanel() {
       const panel = document.getElementById('control-panel');
-      if (panel.classList.contains('md:translate-x-0')) {
-        panel.classList.remove('md:translate-x-0'); panel.classList.add('translate-x-[120%]');
+      panel.classList.toggle('hidden');
+    }
+
+    function toggleBackgroundTheme() {
+      isDarkBg = !isDarkBg;
+      const btnText = document.getElementById('btn-toggle-bg-text');
+      if (isDarkBg) {
+        scene.background.setHex(0x323236);
+        scene.fog.color.setHex(0x323236);
+        floorMesh.material.color.setHex(0x222225);
+        scene.remove(gridHelper);
+        gridHelper = new THREE.GridHelper(16, 32, 0x3a3a3f, 0x2c2c30);
+        gridHelper.position.y = 0.001;
+        scene.add(gridHelper);
+        backWallMesh.material.color.setHex(0x323236);
+        document.body.style.backgroundColor = '#323236';
+        btnText.textContent = '☀️ 배경 밝게';
       } else {
-        panel.classList.add('md:translate-x-0'); panel.classList.remove('translate-x-[120%]');
+        scene.background.setHex(0xd6cfc2);
+        scene.fog.color.setHex(0xd6cfc2);
+        floorMesh.material.color.setHex(0xcfc7b8);
+        scene.remove(gridHelper);
+        gridHelper = new THREE.GridHelper(16, 32, 0xa89f91, 0xbdb5a7);
+        gridHelper.position.y = 0.001;
+        scene.add(gridHelper);
+        backWallMesh.material.color.setHex(0xd6cfc2);
+        document.body.style.backgroundColor = '#d6cfc2';
+        btnText.textContent = '🌙 배경 어둡게';
       }
     }
 
