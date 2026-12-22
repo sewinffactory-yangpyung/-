@@ -123,7 +123,14 @@
   </div>
 
   <!-- Bottom Camera & Drag Mode Bar -->
-  <div class="fixed bottom-4 left-4 right-4 md:left-[465px] md:right-4 z-20 flex justify-center md:justify-end pointer-events-none">
+  <div class="fixed bottom-4 left-4 right-4 md:left-[465px] md:right-4 z-20 flex justify-center md:justify-end items-center gap-2 pointer-events-none">
+    <!-- Separate Background Light/Dark Toggle Button (same horizontal line) -->
+    <div class="panel-glass rounded-2xl p-1 pointer-events-auto shrink-0">
+      <button id="btn-toggle-bg" onclick="toggleBackgroundTheme()" class="btn-pill px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap text-neutral-800 hover:bg-neutral-900/5 flex items-center gap-1.5">
+        <span id="btn-toggle-bg-text">☀️ 배경 밝게</span>
+      </button>
+    </div>
+
     <div class="panel-glass rounded-2xl p-1 flex items-center gap-1 overflow-x-auto max-w-full pointer-events-auto">
       <button onclick="setCameraPreset('perspective')" data-preset="perspective" class="cam-btn btn-pill px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap bg-[#0f4c4c] text-white shadow-sm">
         3/4 투시도
@@ -143,6 +150,10 @@
       </button>
       <button id="drag-mode-pan" onclick="setDragMode('pan')" class="drag-btn btn-pill px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap text-neutral-700 hover:bg-neutral-900/5">
         ✋ 이동
+      </button>
+      <div class="w-px h-5 bg-neutral-900/10 mx-0.5 shrink-0"></div>
+      <button id="btn-toggle-bg" onclick="toggleBgTheme()" class="btn-pill px-2.5 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap text-neutral-700 hover:bg-neutral-900/5">
+        ☀️ 배경 밝게
       </button>
     </div>
   </div>
@@ -230,9 +241,10 @@
     let showDims = true;
     let currentFinish = 'walnut';
     let dragMode = 'rotate';
+    let isDarkBg = true;
 
     let scene, camera, renderer, controls;
-    let rootGroup, dimLinesGroup;
+    let rootGroup, dimLinesGroup, floorMesh, gridHelper;
     let unitGroups = [];
     let drawerGroups = [];
     let propGroups = [];
@@ -252,10 +264,10 @@
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = baseHex;
       ctx.fillRect(0, 0, 512, 512);
-      ctx.globalAlpha = contrast;
+      ctx.globalAlpha = contrast * 0.30; // 기존 진하기의 30% 수준으로 은은하게
       for (let i = 0; i < 140; i++) {
         ctx.fillStyle = i % 3 === 0 ? '#ffffff' : grainHex;
-        ctx.fillRect(Math.random() * 512, 0, 1 + Math.random() * 4, 512);
+        ctx.fillRect(Math.random() * 512, 0, 1 + Math.random() * 1, 512); // 1~2px 얇은 결
       }
       ctx.globalAlpha = 1;
       const tex = new THREE.CanvasTexture(canvas);
@@ -289,13 +301,13 @@
 
     const FINISHES = {
       walnut: {
-        // 본덱스 733 월넛 (Walnut)
-        bodyMap: () => createWoodTexture('#5e3f14', '#3b2609', 0.14),
+        // 본덱스 733 월넛 (Walnut) - 한 톤 더 낮은 딥 월넛
+        bodyMap: () => createWoodTexture('#472f0e', '#291a06', 0.14),
         bodyColor: 0xffffff,
-        edgeColor: 0x452d0d,
-        backColor: 0x3b260b,
+        edgeColor: 0x332109,
+        backColor: 0x2b1b07,
         handleColor: 0xc2a26b,
-        outlineColor: 0x291a06, // 월넛보다 약 3톤 낮은 딥 브라운
+        outlineColor: 0x1c1104, // 월넛보다 약 3톤 낮은 딥 브라운
         roughness: 0.72
       },
       oak: {
@@ -341,8 +353,8 @@
       });
       matOutline = new THREE.LineBasicMaterial({
         color: f.outlineColor, // 선택된 나무색보다 3톤 낮은 경계선
-        transparent: true,
-        opacity: 0.92
+        transparent: false,
+        opacity: 1.0
       });
     }
 
@@ -388,8 +400,6 @@
 
       const fill = new THREE.DirectionalLight(0xdbeaf0, 0.38);
       fill.position.set(-4.0, 3.0, -3.5);
-      scene.add(fill);
-
       const floor = new THREE.Mesh(
         new THREE.PlaneGeometry(24, 24),
         new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 0.96 })
@@ -397,10 +407,12 @@
       floor.rotation.x = -Math.PI / 2;
       floor.receiveShadow = true;
       scene.add(floor);
+      floorMesh = floor;
 
       const grid = new THREE.GridHelper(12, 24, 0x222225, 0x141416);
       grid.position.y = 0.001;
       scene.add(grid);
+      gridHelper = grid;
 
       rootGroup = new THREE.Group();
       dimLinesGroup = new THREE.Group();
@@ -675,6 +687,29 @@
     function toggleProps(checked) { showProps = checked; propGroups.forEach(g => g.visible = checked); }
     function toggleDimensions(checked) { showDims = checked; dimLinesGroup.visible = checked; updateDimensionLabels(); }
 
+    function toggleBgTheme() {
+      isDarkBg = !isDarkBg;
+      const bgHex = isDarkBg ? 0x000000 : 0xd6cfc2;
+      const floorHex = isDarkBg ? 0x050505 : 0xcfc7b8;
+      const gridMain = isDarkBg ? 0x222225 : 0xa89f91;
+      const gridSub = isDarkBg ? 0x141416 : 0xbdb5a7;
+
+      scene.background.setHex(bgHex);
+      if (scene.fog) scene.fog.color.setHex(bgHex);
+      if (floorMesh) floorMesh.material.color.setHex(floorHex);
+
+      if (gridHelper) {
+        scene.remove(gridHelper);
+        gridHelper = new THREE.GridHelper(12, 24, gridMain, gridSub);
+        gridHelper.position.y = 0.001;
+        scene.add(gridHelper);
+      }
+
+      document.body.style.backgroundColor = isDarkBg ? '#111111' : '#d6cfc2';
+      const btn = document.getElementById('btn-toggle-bg');
+      if (btn) btn.textContent = isDarkBg ? '☀️ 배경 밝게' : '🌙 배경 어둡게';
+    }
+
     function setFinish(key) {
       currentFinish = key;
       const f = FINISHES[key];
@@ -728,6 +763,30 @@
     function togglePanel() {
       const panel = document.getElementById('control-panel');
       panel.classList.toggle('hidden');
+    }
+
+    function toggleBackgroundTheme() {
+      isDarkBg = !isDarkBg;
+      const btnText = document.getElementById('btn-toggle-bg-text');
+      if (isDarkBg) {
+        scene.background.setHex(0x000000);
+        scene.fog.color.setHex(0x000000);
+        floorMesh.material.color.setHex(0x050505);
+        scene.remove(gridHelper);
+        gridHelper = new THREE.GridHelper(12, 24, 0x222225, 0x141416);
+        gridHelper.position.y = 0.001;
+        scene.add(gridHelper);
+        btnText.textContent = '☀️ 배경 밝게';
+      } else {
+        scene.background.setHex(0xd6cfc2);
+        scene.fog.color.setHex(0xd6cfc2);
+        floorMesh.material.color.setHex(0xcfc7b8);
+        scene.remove(gridHelper);
+        gridHelper = new THREE.GridHelper(12, 24, 0xa89f91, 0xbdb5a7);
+        gridHelper.position.y = 0.001;
+        scene.add(gridHelper);
+        btnText.textContent = '🌙 배경 어둡게';
+      }
     }
 
     function animate() {
